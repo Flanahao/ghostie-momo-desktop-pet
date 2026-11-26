@@ -1,0 +1,423 @@
+{
+  "version": 2,
+  "canvas": [
+    384,
+    384
+  ],
+  "anchor": [
+    192,
+    345
+  ],
+  "logical_scale": 0.445,
+  "actions": {
+    "idle": {
+      "frames": [
+        "assets/frames/idle/000.png",
+        "assets/frames/idle/001.png",
+        "assets/frames/idle/002.png",
+        "assets/frames/idle/003.png",
+        "assets/frames/idle/004.png",
+        "assets/frames/idle/005.png",
+        "assets/frames/idle/006.png",
+        "assets/frames/idle/007.png",
+        "assets/frames/idle/008.png",
+        "assets/frames/idle/009.png",
+        "assets/frames/idle/010.png",
+        "assets/frames/idle/011.png",
+        "assets/frames/idle/012.png",
+        "assets/frames/idle/013.png",
+        "assets/frames/idle/014.png",
+        "assets/frames/idle/015.png",
+        "assets/frames/idle/016.png",
+        "assets/frames/idle/017.png",
+        "assets/frames/idle/018.png",
+        "assets/frames/idle/019.png",
+        "assets/frames/idle/020.png",
+        "assets/frames/idle/021.png",
+        "assets/frames/idle/022.png",
+        "assets/frames/idle/023.png",
+        "assets/frames/idle/024.png",
+        "assets/frames/idle/025.png",
+        "assets/frames/idle/026.png",
+        "assets/frames/idle/027.png",
+        "assets/frames/idle/028.png",
+        "assets/frames/idle/029.png",
+        "assets/frames/idle/030.png",
+        "assets/frames/idle/031.png",
+        "assets/frames/idle/032.png",
+        "assets/frames/idle/033.png",
+        "assets/frames/idle/034.png",
+        "assets/frames/idle/035.png",
+        "assets/frames/idle/036.png",
+        "assets/frames/idle/037.png",
+        "assets/frames/idle/038.png",
+        "assets/frames/idle/039.png",
+        "assets/frames/idle/040.png",
+        "assets/frames/idle/041.png",
+        "assets/frames/idle/042.png",
+        "assets/frames/idle/043.png",
+        "assets/frames/idle/044.png",
+        "assets/frames/idle/045.png",
+        "assets/frames/idle/046.png",
+        "assets/frames/idle/047.png"
+      ],
+      "durations_ms": [
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664
+      ],
+      "loop": true,
+      "method": "local mesh breathing",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "walk": {
+      "frames": [
+        "assets/frames/walk/000.png",
+        "assets/frames/walk/001.png",
+        "assets/frames/walk/002.png",
+        "assets/frames/walk/003.png",
+        "assets/frames/walk/004.png",
+        "assets/frames/walk/005.png",
+        "assets/frames/walk/006.png",
+        "assets/frames/walk/007.png",
+        "assets/frames/walk/008.png",
+        "assets/frames/walk/009.png",
+        "assets/frames/walk/010.png",
+        "assets/frames/walk/011.png"
+      ],
+      "durations_ms": [
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664
+      ],
+      "loop": true,
+      "method": "4 art keys + optical-flow inbetweens",
+      "direction": "right",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "sleep": {
+      "frames": [
+        "assets/frames/sleep/000.png",
+        "assets/frames/sleep/001.png",
+        "assets/frames/sleep/002.png",
+        "assets/frames/sleep/003.png",
+        "assets/frames/sleep/004.png",
+        "assets/frames/sleep/005.png",
+        "assets/frames/sleep/006.png",
+        "assets/frames/sleep/007.png",
+        "assets/frames/sleep/008.png",
+        "assets/frames/sleep/009.png",
+        "assets/frames/sleep/010.png",
+        "assets/frames/sleep/011.png",
+        "assets/frames/sleep/012.png",
+        "assets/frames/sleep/013.png",
+        "assets/frames/sleep/014.png",
+        "assets/frames/sleep/015.png",
+        "assets/frames/sleep/016.png",
+        "assets/frames/sleep/017.png",
+        "assets/frames/sleep/018.png",
+        "assets/frames/sleep/019.png",
+        "assets/frames/sleep/020.png",
+        "assets/frames/sleep/021.png",
+        "assets/frames/sleep/022.png",
+        "assets/frames/sleep/023.png",
+        "assets/frames/sleep/024.png",
+        "assets/frames/sleep/025.png",
+        "assets/frames/sleep/026.png",
+        "assets/frames/sleep/027.png",
+        "assets/frames/sleep/028.png",
+        "assets/frames/sleep/029.png",
+        "assets/frames/sleep/030.png",
+        "assets/frames/sleep/031.png",
+        "assets/frames/sleep/032.png",
+        "assets/frames/sleep/033.png",
+        "assets/frames/sleep/034.png",
+        "assets/frames/sleep/035.png",
+        "assets/frames/sleep/036.png",
+        "assets/frames/sleep/037.png",
+        "assets/frames/sleep/038.png",
+        "assets/frames/sleep/039.png",
+        "assets/frames/sleep/040.png",
+        "assets/frames/sleep/041.png",
+        "assets/frames/sleep/042.png",
+        "assets/frames/sleep/043.png",
+        "assets/frames/sleep/044.png",
+        "assets/frames/sleep/045.png",
+        "assets/frames/sleep/046.png",
+        "assets/frames/sleep/047.png"
+      ],
+      "durations_ms": [
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664,
+        41.666666666666664
+      ],
+      "loop": true,
+      "method": "closed-eye local mesh breathing",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "blink": {
+      "frames": [
+        "assets/frames/blink/000.png",
+        "assets/frames/blink/001.png",
+        "assets/frames/blink/002.png",
+        "assets/frames/blink/003.png"
+      ],
+      "durations_ms": [
+        40,
+        55,
+        70,
+        55
+      ],
+      "loop": false,
+      "method": "4 handoff art poses",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "peek": {
+      "frames": [
+        "assets/frames/peek/000.png",
+        "assets/frames/peek/001.png",
+        "assets/frames/peek/002.png",
+        "assets/frames/peek/003.png"
+      ],
+      "durations_ms": [
+        150,
+        170,
+        620,
+        180
+      ],
+      "loop": false,
+      "method": "ledge removed; contact anchor",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "happy": {
+      "frames": [
+        "assets/frames/happy/000.png",
+        "assets/frames/happy/001.png",
+        "assets/frames/happy/002.png",
+        "assets/frames/happy/003.png"
+      ],
+      "durations_ms": [
+        100,
+        120,
+        140,
+        220
+      ],
+      "loop": false,
+      "method": "4 jump art poses",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "shy": {
+      "frames": [
+        "assets/frames/shy/000.png",
+        "assets/frames/shy/001.png",
+        "assets/frames/shy/002.png",
+        "assets/frames/shy/003.png"
+      ],
+      "durations_ms": [
+        150,
+        160,
+        550,
+        200
+      ],
+      "loop": false,
+      "method": "4 art poses",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "mug": {
+      "frames": [
+        "assets/frames/mug/000.png",
+        "assets/frames/mug/001.png",
+        "assets/frames/mug/002.png",
+        "assets/frames/mug/003.png"
+      ],
+      "durations_ms": [
+        250,
+        500,
+        650,
+        800
+      ],
+      "loop": false,
+      "method": "4 prop art poses",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "eat": {
+      "frames": [
+        "assets/frames/eat/000.png",
+        "assets/frames/eat/001.png",
+        "assets/frames/eat/002.png",
+        "assets/frames/eat/003.png"
+      ],
+      "durations_ms": [
+        220,
+        340,
+        260,
+        360
+      ],
+      "loop": false,
+      "method": "4 art poses",
+      "direction": "front",
+      "anchor": [
+        192,
+        345
+      ]
+    },
+    "walk_key": {
+      "frames": [
+        "assets/frames/walk_key/000.png",
+        "assets/frames/walk_key/001.png",
+        "assets/frames/walk_key/002.png",
+        "assets/frames/walk_key/003.png"
+      ],
+      "durations_ms": [
+        125,
+        125,
+        125,
+        125
+      ],
+      "loop": true,
+      "method": "original art keys",
+      "direction": "right",
+      "anchor": [
+        192,
+        345
+      ]
+    }
+  },
+  "aliases": {
+    "run": "walk",
+    "sit": "idle",
+    "study": "idle",
+    "pat": "happy"
+  },
+  "source": "Approved Ghostie Momo original sprite asset pack; derived images."
+}

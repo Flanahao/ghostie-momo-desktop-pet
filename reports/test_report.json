@@ -1,0 +1,40 @@
+{
+  "delivery": "V2 migration preview; no upstream checkout bundled; no exported Cubism model",
+  "environment": {
+    "os": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "PySide6_available": false,
+    "Cubism_Editor_available": false
+  },
+  "unit_tests": {
+    "count": 27,
+    "exit_code": 0
+  },
+  "assets": {
+    "playable_unique_files": 136,
+    "original_action_categories": 9,
+    "clip_count": 10,
+    "psd_layers": 24,
+    "psd_composite_exact": true,
+    "images_full_decode_pass": true,
+    "motion3_design_files": 15
+  },
+  "syntax": {
+    "preview_js_node_check": "PASS",
+    "python_files_checked": 12
+  },
+  "cpu_only_timeline_sample_benchmark": {
+    "calls": 100000,
+    "seconds": 0.068838296000024,
+    "warning": "Not rendering or FPS benchmark"
+  },
+  "not_tested": [
+    "Actual Windows PySide6/Win32 integration",
+    "Desktop DWM actual present FPS",
+    "Windows cross-DPI/multi-monitor behavior",
+    "Cubism Editor PSD import and ArtMesh rigging",
+    "Live2D SDK load/render with an actual Momo model",
+    "Original learning plan Windows regression",
+    "Full animation quality and cross-action transitions"
+  ]
+}

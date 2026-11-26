@@ -9,5 +9,7 @@ data/show_plan.trigger
 data/daily_plans.json
 data/daily_plans.md
 data/pet_profile.json
+data/momo_v2_perf.json
+data_backup_v1/
 .DS_Store
 Thumbs.db

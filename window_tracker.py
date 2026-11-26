@@ -9,10 +9,13 @@ from typing import List, Optional, Tuple
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QGuiApplication
 
+from momo_v2.win_native import MONITORINFO, phys_to_logical_rect
+
 
 @dataclass
 class PlatformSurface:
     """Represents a horizontal walkable surface (window top edge or taskbar)."""
+
     left: int
     right: int
     y: int
@@ -26,7 +29,6 @@ class PlatformSurface:
         return self.right - self.left
 
 
-# Win32 Constants
 GWL_EXSTYLE = -20
 WS_EX_TRANSPARENT = 0x00000020
 WS_EX_TOOLWINDOW = 0x00000080
@@ -48,6 +50,9 @@ user32 = ctypes.windll.user32
 dwmapi = ctypes.windll.dwmapi
 
 WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+MONENUMPROC = ctypes.WINFUNCTYPE(
+    wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC, ctypes.POINTER(wintypes.RECT), wintypes.LPARAM
+)
 
 
 def get_dpi_scale(screen=None) -> float:
@@ -69,8 +74,51 @@ def get_dpi_scale(screen=None) -> float:
     return dpr if dpr > 0 else 1.0
 
 
+def collect_screens_info() -> List[Tuple[int, int, int, int, float, int, int]]:
+    """Collect per-monitor physical rects matched to Qt logical screen positions and DPR."""
+    qt_screens = QGuiApplication.screens()
+    if not qt_screens:
+        return []
+
+    mon_rects: List[Tuple[int, int, int, int]] = []
+
+    def mon_cb(hmon, _hdc, _lprect, _lparam) -> bool:
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(mi)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            r = mi.rcMonitor
+            mon_rects.append((r.left, r.top, r.right, r.bottom))
+        return True
+
+    user32.EnumDisplayMonitors(0, 0, MONENUMPROC(mon_cb), 0)
+
+    info: List[Tuple[int, int, int, int, float, int, int]] = []
+    for idx, scr in enumerate(qt_screens):
+        g = scr.geometry()
+        dpr = float(scr.devicePixelRatio()) or 1.0
+        if idx < len(mon_rects):
+            ml, mt, mr, mb = mon_rects[idx]
+            # Derive effective ratio from monitor physical width vs Qt logical width
+            eff_dpr = (mr - ml) / float(g.width()) if g.width() > 0 else dpr
+            if 0.75 <= eff_dpr <= 4.0:
+                dpr = eff_dpr
+            info.append((ml, mt, mr, mb, dpr, g.left(), g.top()))
+        else:
+            info.append(
+                (
+                    round(g.left() * dpr),
+                    round(g.top() * dpr),
+                    round(g.right() * dpr),
+                    round(g.bottom() * dpr),
+                    dpr,
+                    g.left(),
+                    g.top(),
+                )
+            )
+    return info
+
+
 def _get_visual_rect(hwnd: int) -> Optional[Tuple[int, int, int, int]]:
-    """Return physical (left, top, right, bottom) using DWM extended frame bounds."""
     rect = wintypes.RECT()
     hr = dwmapi.DwmGetWindowAttribute(
         wintypes.HWND(hwnd),
@@ -116,9 +164,7 @@ def _subtract_occluded_segments(
     y: int,
     occluders: List[Tuple[int, int, int, int]],
 ) -> List[Tuple[int, int]]:
-    """Subtract portions of horizontal line y:[left, right] covered by higher Z-order rects."""
     segments = [(left, right)]
-    # Probe a small band around y (e.g. y+4 inside the titlebar) to detect occlusion cleanly
     probe_y = y + 4
     for ox1, oy1, ox2, oy2 in occluders:
         if not (oy1 <= probe_y <= oy2 or oy1 <= y <= oy2):
@@ -139,22 +185,42 @@ def _subtract_occluded_segments(
 
 
 class WindowTracker:
-    """Tracks desktop taskbar surface and visible unoccluded window top edges."""
+    """Tracks desktop taskbar surface and visible unoccluded window top edges with per-monitor DPI."""
 
     def __init__(self) -> None:
         self._own_pid = os.getpid()
 
-    def get_work_area(self) -> QRect:
+    def get_work_area(self, at_point: Optional[Tuple[int, int]] = None) -> QRect:
+        if at_point is not None:
+            for scr in QGuiApplication.screens():
+                if scr.geometry().contains(at_point[0], at_point[1]):
+                    return scr.availableGeometry()
         screen = QGuiApplication.primaryScreen()
         if screen is not None:
             return screen.availableGeometry()
         return QRect(0, 0, 1920, 1040)
 
+    def get_virtual_bounds(self) -> QRect:
+        screens = QGuiApplication.screens()
+        if not screens:
+            return QRect(0, 0, 1920, 1040)
+        rect = screens[0].availableGeometry()
+        for s in screens[1:]:
+            rect = rect.united(s.availableGeometry())
+        return rect
+
     def get_dpi_scale(self) -> float:
         return get_dpi_scale(QGuiApplication.primaryScreen())
 
-    def get_window_logical_rect(self, hwnd: int) -> Optional[Tuple[int, int, int, int]]:
-        """Query a specific window's current logical bounds if still visible and normal."""
+    def get_screens_info(self) -> List[Tuple[int, int, int, int, float, int, int]]:
+        return collect_screens_info()
+
+    def get_window_logical_rect(
+        self,
+        hwnd: int,
+        screens_info: Optional[List[Tuple[int, int, int, int, float, int, int]]] = None,
+        fallback_dpi: Optional[float] = None,
+    ) -> Optional[Tuple[int, int, int, int]]:
         if not hwnd or not user32.IsWindow(wintypes.HWND(hwnd)):
             return None
         if not user32.IsWindowVisible(wintypes.HWND(hwnd)):
@@ -166,7 +232,9 @@ class WindowTracker:
         phys = _get_visual_rect(hwnd)
         if not phys:
             return None
-        scale = self.get_dpi_scale()
+        if screens_info:
+            return phys_to_logical_rect(phys, screens_info, fallback_dpi or 1.0)
+        scale = fallback_dpi if fallback_dpi is not None else self.get_dpi_scale()
         return (
             round(phys[0] / scale),
             round(phys[1] / scale),
@@ -175,15 +243,18 @@ class WindowTracker:
         )
 
     def get_surfaces(
-        self, work_area: Optional[QRect] = None, dpi_scale: Optional[float] = None
+        self,
+        work_area: Optional[QRect] = None,
+        dpi_scale: Optional[float] = None,
+        screens_info: Optional[List[Tuple[int, int, int, int, float, int, int]]] = None,
     ) -> List[PlatformSurface]:
-        """Return visible unoccluded window top edges plus the primary taskbar surface."""
+        """Return visible unoccluded window top edges plus taskbar ground surfaces."""
         if work_area is None:
             work_area = self.get_work_area()
-        scale = dpi_scale if dpi_scale is not None else self.get_dpi_scale()
+        scale = dpi_scale if dpi_scale is not None else 1.0
 
-        min_y = work_area.top() + 65
-        max_y = work_area.bottom() - 45
+        min_y = work_area.top() + 55
+        max_y = work_area.bottom() - 40
 
         surfaces: List[PlatformSurface] = []
         occluders: List[Tuple[int, int, int, int]] = []
@@ -213,18 +284,19 @@ class WindowTracker:
             if not phys:
                 return True
 
-            l_left = round(phys[0] / scale)
-            l_top = round(phys[1] / scale)
-            l_right = round(phys[2] / scale)
-            l_bottom = round(phys[3] / scale)
+            if screens_info:
+                l_left, l_top, l_right, l_bottom = phys_to_logical_rect(phys, screens_info, scale)
+            else:
+                l_left = round(phys[0] / scale)
+                l_top = round(phys[1] / scale)
+                l_right = round(phys[2] / scale)
+                l_bottom = round(phys[3] / scale)
 
             w = l_right - l_left
             h = l_bottom - l_top
             if w < 140 or h < 60:
                 return True
 
-            # Maximized or minimized windows cannot be stood on, but maximized windows
-            # occlude windows behind them in Z-order.
             if user32.IsIconic(wintypes.HWND(hwnd)):
                 return True
 
@@ -232,7 +304,6 @@ class WindowTracker:
             title = _get_window_title(hwnd)
 
             if not is_zoomed and min_y <= l_top <= max_y and title:
-                # Clip against higher Z-order windows
                 clamped_l = max(l_left, work_area.left())
                 clamped_r = min(l_right, work_area.right())
                 if clamped_r - clamped_l >= 140:
@@ -253,14 +324,12 @@ class WindowTracker:
                                 )
                             )
 
-            # Record this window as an occluder for windows behind it
             occluders.append((l_left, l_top, l_right, l_bottom))
             return True
 
         cb_ref = WNDENUMPROC(enum_cb)
         user32.EnumWindows(cb_ref, 0)
 
-        # Always add the taskbar ground platform at the end
         surfaces.append(
             PlatformSurface(
                 left=work_area.left(),

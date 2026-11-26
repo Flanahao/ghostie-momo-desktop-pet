@@ -1,0 +1,159 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 0.48,
+    "Fps": 30.0,
+    "Loop": true,
+    "AreBeziersRestricted": true,
+    "CurveCount": 7,
+    "TotalSegmentCount": 28,
+    "TotalPointCount": 35,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegL",
+      "Segments": [
+        0.0,
+        -1,
+        0,
+        0.12,
+        0,
+        0,
+        0.24,
+        1,
+        0,
+        0.36,
+        0,
+        0,
+        0.48,
+        -1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegR",
+      "Segments": [
+        0.0,
+        1,
+        0,
+        0.12,
+        0,
+        0,
+        0.24,
+        -1,
+        0,
+        0.36,
+        0,
+        0,
+        0.48,
+        1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamKneeL",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.12,
+        1,
+        0,
+        0.24,
+        0,
+        0,
+        0.36,
+        0,
+        0,
+        0.48,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamKneeR",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.12,
+        0,
+        0,
+        0.24,
+        0,
+        0,
+        0.36,
+        1,
+        0,
+        0.48,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamBodyAngleZ",
+      "Segments": [
+        0.0,
+        -4,
+        0,
+        0.12,
+        0,
+        0,
+        0.24,
+        4,
+        0,
+        0.36,
+        0,
+        0,
+        0.48,
+        -4
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamCapeSway",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.12,
+        0.6,
+        0,
+        0.24,
+        0,
+        0,
+        0.36,
+        -0.6,
+        0,
+        0.48,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamJump",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.12,
+        0.2,
+        0,
+        0.24,
+        0,
+        0,
+        0.36,
+        0.2,
+        0,
+        0.48,
+        0
+      ]
+    }
+  ],
+  "UserData": []
+}

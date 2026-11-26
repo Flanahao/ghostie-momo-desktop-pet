@@ -1,0 +1,4 @@
+# Optional experimental native Cubism bridge; do not install for PNG-only use.
+# Read the relevant SDK and third-party binding licenses before redistribution.
+live2d-py
+PyOpenGL

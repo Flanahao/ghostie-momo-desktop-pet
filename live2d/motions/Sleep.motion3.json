@@ -1,0 +1,72 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 3.8,
+    "Fps": 30.0,
+    "Loop": true,
+    "AreBeziersRestricted": true,
+    "CurveCount": 4,
+    "TotalSegmentCount": 7,
+    "TotalPointCount": 11,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamSleep",
+      "Segments": [
+        0.0,
+        1,
+        0,
+        3.8,
+        1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamEyeLOpen",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        3.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamEyeROpen",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        3.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamBreath",
+      "Segments": [
+        0.0,
+        0.4,
+        0,
+        0.95,
+        0.75,
+        0,
+        1.9,
+        0.4,
+        0,
+        2.85,
+        0.18,
+        0,
+        3.8,
+        0.4
+      ]
+    }
+  ],
+  "UserData": []
+}

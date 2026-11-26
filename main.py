@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import argparse
 import ctypes
 import os
 import sys
 import time
 import traceback
+from pathlib import Path
 
 from PySide6.QtCore import QLockFile, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from daily_plan_dialog import DailyPlanWindow
+from momo_v2.win_native import enable_per_monitor_dpi_v2
 from pet_window import DesktopPetWindow
 from state_store import DailyPlanStore, PetProfileStore
 
@@ -42,14 +45,26 @@ def _install_excepthook() -> None:
     sys.excepthook = _hook
 
 
+def _parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--backend", choices=("v2", "rig", "v1", "live2d"), default=None)
+    parser.add_argument("--walk", choices=("interpolated", "keys"), default=None)
+    parser.add_argument("--live2d-model", type=Path, default=None)
+    parser.add_argument("--perf", action="store_true")
+    return parser.parse_known_args(argv)
+
+
 def main() -> int:
+    enable_per_monitor_dpi_v2()
     _set_app_user_model_id()
     _install_excepthook()
+
+    args, qt_args = _parse_args(sys.argv[1:])
 
     QApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
-    app = QApplication(sys.argv)
+    app = QApplication([sys.argv[0]] + qt_args)
     app.setQuitOnLastWindowClosed(False)
     app.setApplicationName("Ghostie Momo 桌宠")
 
@@ -61,7 +76,6 @@ def main() -> int:
     if not app_icon.isNull():
         app.setWindowIcon(app_icon)
 
-    # Single-instance lock: second launch wakes up the Daily Plan board silently!
     lock_file = QLockFile(os.path.join(DATA_DIR, "pet.lock"))
     lock_file.setStaleLockTime(0)
     if not lock_file.tryLock(100):
@@ -82,10 +96,19 @@ def main() -> int:
     profile_store = PetProfileStore(DATA_DIR)
 
     plan_window = DailyPlanWindow(plan_store, profile_store, ASSETS_DIR)
-    pet_window = DesktopPetWindow(plan_store, profile_store, plan_window, ASSETS_DIR)
+    pet_window = DesktopPetWindow(
+        plan_store,
+        profile_store,
+        plan_window,
+        ASSETS_DIR,
+        backend_mode=args.backend,
+        walk_mode=args.walk,
+        live2d_model=args.live2d_model,
+        perf_enabled=args.perf,
+    )
+    app.aboutToQuit.connect(pet_window.cleanup)
     pet_window.show()
 
-    # Poll trigger file so clicking Desktop/Taskbar shortcut again opens the board
     trigger_timer = QTimer(app)
     trigger_timer.setInterval(400)
 
@@ -107,7 +130,7 @@ def main() -> int:
     trigger_timer.start()
 
     tray = QSystemTrayIcon(app_icon, app)
-    tray.setToolTip("Ghostie Momo 桌宠 · 点击打开14天冲刺计划")
+    tray.setToolTip("Ghostie Momo V2 桌宠 · 点击打开14天冲刺计划")
 
     tray_menu = QMenu()
     tray.setContextMenu(tray_menu)
@@ -115,7 +138,7 @@ def main() -> int:
     def _rebuild_tray_menu() -> None:
         pet_window.build_menu(include_quit_cb=app.quit, target_menu=tray_menu)
         if pet_window.click_through and tray_menu.actions():
-            restore_act = QAction("✨ 恢复正常显示（解除鼠标穿透）", tray_menu)
+            restore_act = QAction("✨ 解除鼠标穿透", tray_menu)
             restore_act.triggered.connect(lambda: pet_window.set_click_through(False))
             tray_menu.insertAction(tray_menu.actions()[0], restore_act)
 

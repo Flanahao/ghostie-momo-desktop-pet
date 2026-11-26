@@ -1,0 +1,231 @@
+{
+  "status": "design contract, not exported Cubism model",
+  "parameters": [
+    {
+      "id": "ParamAngleX",
+      "min": -30,
+      "default": 0,
+      "max": 30
+    },
+    {
+      "id": "ParamAngleY",
+      "min": -30,
+      "default": 0,
+      "max": 30
+    },
+    {
+      "id": "ParamAngleZ",
+      "min": -20,
+      "default": 0,
+      "max": 20
+    },
+    {
+      "id": "ParamEyeLOpen",
+      "min": 0,
+      "default": 1,
+      "max": 1
+    },
+    {
+      "id": "ParamEyeROpen",
+      "min": 0,
+      "default": 1,
+      "max": 1
+    },
+    {
+      "id": "ParamEyeBallX",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamEyeBallY",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamMouthOpenY",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamMouthForm",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamBreath",
+      "min": 0,
+      "default": 0.5,
+      "max": 1
+    },
+    {
+      "id": "ParamBodyAngleX",
+      "min": -10,
+      "default": 0,
+      "max": 10
+    },
+    {
+      "id": "ParamBodyAngleZ",
+      "min": -10,
+      "default": 0,
+      "max": 10
+    },
+    {
+      "id": "ParamAhoge",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamCapeSway",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamPomL",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamPomR",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamLegL",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamLegR",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamKneeL",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamKneeR",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamSleeveL",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamSleeveR",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamPeek",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamSleep",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamShy",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamBlush",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamJump",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamDrag",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamMug",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamSnack",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamStudy",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamClimb",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamFall",
+      "min": 0,
+      "default": 0,
+      "max": 1
+    },
+    {
+      "id": "ParamSquash",
+      "min": -1,
+      "default": 0,
+      "max": 1
+    }
+  ],
+  "coordinate_space": "normalized; all custom IDs require ArtMesh/Deformer bindings in Cubism Editor",
+  "anchors": {
+    "ground": "feet midpoint",
+    "peek": "top edge / hand grip",
+    "sleep": "bottom of cape",
+    "drag": "hood crown",
+    "mug": "cup base"
+  },
+  "physics": {
+    "inputs": [
+      "ParamAngleX",
+      "ParamAngleZ",
+      "ParamBodyAngleX"
+    ],
+    "outputs": [
+      "ParamAhoge",
+      "ParamCapeSway",
+      "ParamPomL",
+      "ParamPomR"
+    ],
+    "notes": "Use a multi-pendulum group; clamp maximum movement and check collision with head."
+  }
+}

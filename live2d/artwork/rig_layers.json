@@ -1,0 +1,288 @@
+{
+  "canvas": [
+    627,
+    627
+  ],
+  "layers": [
+    {
+      "name": "Ahoge",
+      "file": "rig_layers/Ahoge.png",
+      "bbox": [
+        312,
+        20,
+        427,
+        102
+      ]
+    },
+    {
+      "name": "Eye_R_lash",
+      "file": "rig_layers/Eye_R_lash.png",
+      "bbox": [
+        250,
+        238,
+        307,
+        262
+      ]
+    },
+    {
+      "name": "Eye_R_iris",
+      "file": "rig_layers/Eye_R_iris.png",
+      "bbox": [
+        249,
+        236,
+        308,
+        297
+      ]
+    },
+    {
+      "name": "Eye_R_sclera",
+      "file": "rig_layers/Eye_R_sclera.png",
+      "bbox": [
+        251,
+        240,
+        308,
+        296
+      ]
+    },
+    {
+      "name": "Eye_L_lash",
+      "file": "rig_layers/Eye_L_lash.png",
+      "bbox": [
+        352,
+        238,
+        407,
+        262
+      ]
+    },
+    {
+      "name": "Eye_L_iris",
+      "file": "rig_layers/Eye_L_iris.png",
+      "bbox": [
+        349,
+        237,
+        414,
+        298
+      ]
+    },
+    {
+      "name": "Eye_L_sclera",
+      "file": "rig_layers/Eye_L_sclera.png",
+      "bbox": [
+        351,
+        240,
+        412,
+        297
+      ]
+    },
+    {
+      "name": "Mouth",
+      "file": "rig_layers/Mouth.png",
+      "bbox": [
+        313,
+        298,
+        350,
+        318
+      ]
+    },
+    {
+      "name": "Blush_R_viewer",
+      "file": "rig_layers/Blush_R_viewer.png",
+      "bbox": [
+        246,
+        284,
+        306,
+        316
+      ]
+    },
+    {
+      "name": "Blush_L_viewer",
+      "file": "rig_layers/Blush_L_viewer.png",
+      "bbox": [
+        351,
+        282,
+        413,
+        317
+      ]
+    },
+    {
+      "name": "GhostCharm",
+      "file": "rig_layers/GhostCharm.png",
+      "bbox": [
+        314,
+        343,
+        353,
+        379
+      ]
+    },
+    {
+      "name": "RibbonBow",
+      "file": "rig_layers/RibbonBow.png",
+      "bbox": [
+        281,
+        346,
+        390,
+        397
+      ]
+    },
+    {
+      "name": "RibbonTail_R_viewer",
+      "file": "rig_layers/RibbonTail_R_viewer.png",
+      "bbox": [
+        294,
+        372,
+        345,
+        447
+      ]
+    },
+    {
+      "name": "RibbonTail_L_viewer",
+      "file": "rig_layers/RibbonTail_L_viewer.png",
+      "bbox": [
+        332,
+        374,
+        374,
+        449
+      ]
+    },
+    {
+      "name": "Pom_R_viewer",
+      "file": "rig_layers/Pom_R_viewer.png",
+      "bbox": [
+        282,
+        430,
+        343,
+        485
+      ]
+    },
+    {
+      "name": "Pom_L_viewer",
+      "file": "rig_layers/Pom_L_viewer.png",
+      "bbox": [
+        334,
+        429,
+        392,
+        487
+      ]
+    },
+    {
+      "name": "Sleeve_R_viewer",
+      "file": "rig_layers/Sleeve_R_viewer.png",
+      "bbox": [
+        191,
+        298,
+        316,
+        447
+      ]
+    },
+    {
+      "name": "Sleeve_L_viewer",
+      "file": "rig_layers/Sleeve_L_viewer.png",
+      "bbox": [
+        352,
+        301,
+        461,
+        440
+      ]
+    },
+    {
+      "name": "Slipper_R_viewer",
+      "file": "rig_layers/Slipper_R_viewer.png",
+      "bbox": [
+        239,
+        521,
+        338,
+        597
+      ]
+    },
+    {
+      "name": "Slipper_L_viewer",
+      "file": "rig_layers/Slipper_L_viewer.png",
+      "bbox": [
+        318,
+        522,
+        422,
+        597
+      ]
+    },
+    {
+      "name": "Leg_R_viewer",
+      "file": "rig_layers/Leg_R_viewer.png",
+      "bbox": [
+        251,
+        466,
+        329,
+        550
+      ]
+    },
+    {
+      "name": "Leg_L_viewer",
+      "file": "rig_layers/Leg_L_viewer.png",
+      "bbox": [
+        326,
+        464,
+        400,
+        545
+      ]
+    },
+    {
+      "name": "Bangs_and_front_hair",
+      "file": "rig_layers/Bangs_and_front_hair.png",
+      "bbox": [
+        175,
+        137,
+        463,
+        303
+      ]
+    },
+    {
+      "name": "Face_skin_full",
+      "file": "rig_layers/Face_skin_full.png",
+      "bbox": [
+        233,
+        198,
+        430,
+        345
+      ]
+    },
+    {
+      "name": "Hair_side_R_viewer",
+      "file": "rig_layers/Hair_side_R_viewer.png",
+      "bbox": [
+        144,
+        205,
+        262,
+        344
+      ]
+    },
+    {
+      "name": "Hair_side_L_viewer",
+      "file": "rig_layers/Hair_side_L_viewer.png",
+      "bbox": [
+        403,
+        193,
+        497,
+        344
+      ]
+    },
+    {
+      "name": "Hood_front",
+      "file": "rig_layers/Hood_front.png",
+      "bbox": [
+        148,
+        70,
+        495,
+        277
+      ]
+    },
+    {
+      "name": "Cape_and_remaining_base",
+      "file": "rig_layers/Cape_and_remaining_base.png",
+      "bbox": [
+        147,
+        26,
+        494,
+        592
+      ]
+    }
+  ]
+}

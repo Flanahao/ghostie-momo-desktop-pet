@@ -1,0 +1,20 @@
+{
+  "motion_groups": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "run": "Run",
+    "sleep": "Sleep",
+    "study": "Study",
+    "eat": "Eat",
+    "happy": "Happy",
+    "shy": "Shy",
+    "mug": "Mug",
+    "pat": "Happy"
+  },
+  "render_rect_logical": [
+    5,
+    -1,
+    170,
+    170
+  ]
+}

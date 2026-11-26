@@ -395,6 +395,9 @@ class PetProfileStore:
             "completed_tasks_total": 0,
             "equipped_hat": "none",
             "scale": 1.0,
+            "opacity": 1.0,
+            "backend_mode": "v2",
+            "walk_mode": "interpolated",
             "roam_enabled": True,
             "window_climb_enabled": True,
         }

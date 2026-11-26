@@ -1,0 +1,53 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 0.4,
+    "Fps": 30.0,
+    "Loop": false,
+    "AreBeziersRestricted": true,
+    "CurveCount": 2,
+    "TotalSegmentCount": 6,
+    "TotalPointCount": 8,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamSquash",
+      "Segments": [
+        0.0,
+        -0.6,
+        0,
+        0.13333,
+        -0.3,
+        0,
+        0.26667,
+        0.18,
+        0,
+        0.4,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamCapeSway",
+      "Segments": [
+        0.0,
+        0.4,
+        0,
+        0.13333,
+        -0.15,
+        0,
+        0.26667,
+        0.08,
+        0,
+        0.4,
+        0
+      ]
+    }
+  ],
+  "UserData": []
+}

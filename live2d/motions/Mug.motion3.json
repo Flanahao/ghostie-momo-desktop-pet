@@ -1,0 +1,99 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 3.0,
+    "Fps": 30.0,
+    "Loop": false,
+    "AreBeziersRestricted": true,
+    "CurveCount": 4,
+    "TotalSegmentCount": 16,
+    "TotalPointCount": 20,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamMug",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.75,
+        1,
+        0,
+        1.5,
+        1,
+        0,
+        2.25,
+        1,
+        0,
+        3.0,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSleeveL",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.75,
+        0.6,
+        0,
+        1.5,
+        0.6,
+        0,
+        2.25,
+        0.6,
+        0,
+        3.0,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSleeveR",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.75,
+        0.6,
+        0,
+        1.5,
+        0.6,
+        0,
+        2.25,
+        0.6,
+        0,
+        3.0,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamBreath",
+      "Segments": [
+        0.0,
+        0.5,
+        0,
+        0.75,
+        0.7,
+        0,
+        1.5,
+        0.5,
+        0,
+        2.25,
+        0.3,
+        0,
+        3.0,
+        0.5
+      ]
+    }
+  ],
+  "UserData": []
+}

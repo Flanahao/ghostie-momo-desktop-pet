@@ -1,0 +1,2 @@
+# Install upstream requirements first. V2 uses its PySide6.
+PySide6>=6.7,<7

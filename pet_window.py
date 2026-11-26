@@ -1,17 +1,24 @@
 from __future__ import annotations
 
+import json
 import math
+import os
 import random
 import threading
 import time
+from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 
-from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QPainter
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup, QCursor, QPainter, QRegion
 from PySide6.QtWidgets import QMenu, QWidget
 
 from daily_plan_dialog import DailyPlanWindow
+from momo_v2.core import Perf, Rect, follow_surface
+from momo_v2.qt_renderer import renderer_class
+from momo_v2.win_native import NativeWindows
 from pet_renderer import CANVAS_SIZE, GROUND_Y, ChibiRenderer, PetRenderState
 from speech_bubble import SpeechBubbleWidget
 from state_store import HAT_OPTIONS, SNACK_OPTIONS, DailyPlanStore, PetProfileStore
@@ -29,12 +36,12 @@ RANDOM_CHAT_LINES = [
     "轻点我一下就可以打开「每日计划看板」哦~",
     "别忘了喝口温水，伸个懒腰再继续加油！",
     "在窗口边缘和任务栏上晃悠好开心 ♪",
-    "要害羞捂脸还是探出小脑袋？右键都可以点播哦~",
+    "右键「渲染引擎」还可以切换 2.5D 参数骨骼体验哦~",
 ]
 
 
 class DesktopPetWindow(QWidget):
-    """Frameless transparent desktop pet with Shimeji-style window/taskbar parkour."""
+    """Frameless transparent desktop pet with V2 animation, WinEventHook tracking & Z-order clipping."""
 
     def __init__(
         self,
@@ -42,22 +49,50 @@ class DesktopPetWindow(QWidget):
         profile_store: PetProfileStore,
         plan_window: DailyPlanWindow,
         assets_dir: str,
+        *,
+        backend_mode: Optional[str] = None,
+        walk_mode: Optional[str] = None,
+        live2d_model: Optional[Path] = None,
+        perf_enabled: bool = False,
     ) -> None:
         super().__init__(None)
         self.plan_store = plan_store
         self.profile_store = profile_store
         self.plan_window = plan_window
         self.assets_dir = assets_dir
+        self.root_dir = Path(__file__).resolve().parent
+        self.perf_enabled = perf_enabled
 
-        self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setWindowFlags(
+            Qt.Tool
+            | Qt.FramelessWindowHint
+            | Qt.WindowStaysOnTopHint
+            | Qt.WindowDoesNotAcceptFocus
+        )
         self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.setMouseTracking(True)
 
-        self.renderer = ChibiRenderer()
+        chosen_backend = backend_mode or str(self.profile_store.data.get("backend_mode", "v2"))
+        chosen_walk = walk_mode or str(self.profile_store.data.get("walk_mode", "interpolated"))
+
+        v2_cls = renderer_class(
+            ChibiRenderer,
+            self.root_dir,
+            walk_mode=chosen_walk,
+            model_path=live2d_model,
+            backend_mode=chosen_backend,
+        )
+        self.renderer = v2_cls()
+        self.renderer.owner = self
+
         self.tracker = WindowTracker()
         self.bubble = SpeechBubbleWidget()
+        self._native = NativeWindows() if os.name == "nt" else None
 
         self.scale = float(self.profile_store.data.get("scale", 1.0))
+        self._user_opacity = max(0.35, min(1.0, float(self.profile_store.data.get("opacity", 1.0))))
+        self.setWindowOpacity(self._user_opacity)
         self.roam_enabled = bool(self.profile_store.data.get("roam_enabled", True))
         self.window_climb_enabled = bool(
             self.profile_store.data.get("window_climb_enabled", True)
@@ -84,6 +119,17 @@ class DesktopPetWindow(QWidget):
         self._climb_target_y: Optional[int] = None
         self._climb_target_surface: Optional[PlatformSurface] = None
 
+        # V2 Native attachment, Z-order occlusion, fullscreen & telemetry
+        self._v2_hwnd = 0
+        self._v2_rect: Optional[Rect] = None
+        self._v2_next_follow = 0.0
+        self._v2_next_occlusion = 0.0
+        self._v2_occluders: List[tuple[int, int, int, int]] = []
+        self._v2_perf = Perf()
+        self._hidden_by_fullscreen = False
+        self._next_fullscreen_check = 0.0
+        self._last_idle_paint = 0.0
+
         # Spring states for ahoge & squash/stretch
         self._ahoge_vel = 0.0
         self._squash_vx = 0.0
@@ -108,7 +154,7 @@ class DesktopPetWindow(QWidget):
         self._last_pat_trigger = 0.0
 
         # Blink, AI, Pomodoro, Reminders
-        self._next_blink_at = time.monotonic() + 3.0
+        self._next_blink_at = time.monotonic() + 4.0
         self._blink_until = 0.0
         self._action_until = 0.0
         self._pomodoro_end: Optional[float] = None
@@ -116,15 +162,16 @@ class DesktopPetWindow(QWidget):
         self._last_hunger_beg = 0.0
         self._last_tick = time.monotonic()
 
-        # Connect signals from daily plan board
         self.plan_window.taskCompleted.connect(self._on_plan_task_completed)
         self.plan_window.requestPetAction.connect(self._on_board_pet_action)
 
-        # Initialize size and place on taskbar
         self._apply_scale(self.scale, reposition=False)
         self._cached_work_area = self.tracker.get_work_area()
+        self._cached_vbounds = self.tracker.get_virtual_bounds()
         self._cached_dpi = self.tracker.get_dpi_scale()
+        self._cached_screens = self.tracker.get_screens_info()
         self._refresh_surfaces()
+
         work = self._cached_work_area
         taskbar = self._surfaces[-1] if self._surfaces else PlatformSurface(
             work.left(), work.right(), work.bottom(), "taskbar", 0, "任务栏"
@@ -134,28 +181,57 @@ class DesktopPetWindow(QWidget):
         self.place_feet_at(float(start_fx), float(taskbar.y))
         self._schedule_next_ai(8.0)
 
-        # Background thread for non-blocking Win32 window enumeration
         self._bg_thread = threading.Thread(target=self._surface_worker, daemon=True)
         self._bg_thread.start()
 
-        # High-precision 83 FPS animation & physics timer
+        # 60Hz PreciseTimer aligned to display VSync cadence
         self._frame_timer = QTimer(self)
         self._frame_timer.setTimerType(Qt.PreciseTimer)
         self._frame_timer.timeout.connect(self._on_tick)
-        self._frame_timer.start(12)
+        self._frame_timer.start(16)
 
         self._surface_timer = QTimer(self)
         self._surface_timer.timeout.connect(self._on_surface_refresh)
-        self._surface_timer.start(1800)
+        self._surface_timer.start(500)
 
         self._minute_timer = QTimer(self)
         self._minute_timer.timeout.connect(self._on_minute_tick)
         self._minute_timer.start(60000)
 
+        if self.perf_enabled:
+            self._perf_timer = QTimer(self)
+            self._perf_timer.timeout.connect(self._write_perf_report)
+            self._perf_timer.start(5000)
+
         QTimer.singleShot(
             900,
             lambda: self.say("我来啦！14天冲刺计划已同步，点我就能看哦 ✨", 4200),
         )
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self._native is not None:
+            self._native.apply_non_activating_style(int(self.winId()))
+
+    def cleanup(self) -> None:
+        self._stop_bg = True
+        if self._native is not None:
+            self._native.close()
+        if getattr(self.renderer, "live", None):
+            self.renderer.live.close()
+        if self.perf_enabled:
+            self._write_perf_report()
+
+    def _write_perf_report(self) -> None:
+        report = self._v2_perf.report()
+        report["backend_mode"] = getattr(self.renderer, "backend_mode", "v2")
+        report["walk_mode"] = getattr(self.renderer, "walk_mode", "interpolated")
+        report["live2d_error"] = getattr(self.renderer, "live_error", None)
+        dest = self.root_dir / "data" / "momo_v2_perf.json"
+        dest.parent.mkdir(exist_ok=True)
+        tmp = dest.with_suffix(".tmp")
+        tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(dest)
 
     # ------------------------------------------------------------------
     # Coordinate & Geometry Helpers
@@ -192,17 +268,21 @@ class DesktopPetWindow(QWidget):
             self.bubble.reposition(round(fx), round(exact_wy + 34.0 * self.scale))
 
     def say(self, text: str, duration_ms: int = 3600) -> None:
+        if self._hidden_by_fullscreen:
+            return
         wx = self.x() + round(90.0 * self.scale)
         wy = self.y() + round(34.0 * self.scale)
         self.bubble.show_message(text, wx, wy, duration_ms)
 
     # ------------------------------------------------------------------
-    # Platform & Window Tracking (Async Worker)
+    # Platform & Native Window Tracking (WinEventHook + Per-Monitor DPI)
     # ------------------------------------------------------------------
     def _surface_worker(self) -> None:
         while not self._stop_bg:
             try:
-                surfs = self.tracker.get_surfaces(self._cached_work_area, self._cached_dpi)
+                surfs = self.tracker.get_surfaces(
+                    self._cached_work_area, self._cached_dpi, self._cached_screens
+                )
                 with self._bg_lock:
                     self._bg_surfaces = surfs
             except Exception:
@@ -210,13 +290,79 @@ class DesktopPetWindow(QWidget):
             time.sleep(2.0)
 
     def _refresh_surfaces(self) -> None:
-        self._cached_work_area = self.tracker.get_work_area()
+        self._cached_work_area = self.tracker.get_work_area((round(self._fx), round(self._fy)))
         self._cached_dpi = self.tracker.get_dpi_scale()
-        self._surfaces = self.tracker.get_surfaces(self._cached_work_area, self._cached_dpi)
+        self._cached_screens = self.tracker.get_screens_info()
+        self._surfaces = self.tracker.get_surfaces(
+            self._cached_work_area, self._cached_dpi, self._cached_screens
+        )
+
+    def _v2_follow(self, now: float) -> None:
+        surface = self._current_surface
+        if (
+            self._dragging
+            or self.state.action in ("fall", "dangled", "climb")
+            or surface is None
+            or surface.kind != "window"
+        ):
+            self._v2_hwnd = 0
+            self._v2_rect = None
+            self._v2_occluders = []
+            if self._native is not None:
+                self._native.target = 0
+            return
+
+        hwnd = int(surface.hwnd)
+        if hwnd != self._v2_hwnd:
+            self._v2_hwnd = hwnd
+            self._v2_rect = None
+            self._v2_next_occlusion = 0.0
+            if self._native is not None:
+                self._native.watch(hwnd)
+
+        dirty = self._native.dirty if self._native is not None else False
+        if now >= self._v2_next_follow or dirty:
+            if self._native is not None:
+                self._native.dirty = False
+            self._v2_next_follow = now + 0.033
+            raw = self.tracker.get_window_logical_rect(
+                hwnd, self._cached_screens, self._cached_dpi
+            )
+            try:
+                rect = Rect(*raw) if raw else None
+            except ValueError:
+                rect = None
+            prior = self._v2_rect
+            pos = follow_surface(prior, rect, self._fx, self._fy)
+            if pos is None:
+                self._v2_hwnd = 0
+                self._v2_rect = None
+                self._v2_occluders = []
+                self._start_fall()
+                return
+            dx = rect.left - prior.left if prior else 0
+            left = max(rect.left, surface.left + dx)
+            right = min(rect.right, surface.right + dx)
+            if right <= left:
+                left, right = rect.left, rect.right
+            self._current_surface = replace(
+                surface, left=left, right=right, y=rect.top, win_bottom=rect.bottom
+            )
+            if abs(pos[0] - self._fx) > 0.001 or abs(pos[1] - self._fy) > 0.001:
+                self.place_feet_at(*pos)
+            self._v2_rect = rect
+
+        if self._native is not None and now >= self._v2_next_occlusion:
+            self._v2_next_occlusion = now + 0.1
+            self._v2_occluders = self._native.higher_rects(
+                hwnd, self._cached_screens, self._cached_dpi
+            )
 
     def _on_surface_refresh(self) -> None:
-        self._cached_work_area = self.tracker.get_work_area()
+        self._cached_work_area = self.tracker.get_work_area((round(self._fx), round(self._fy)))
+        self._cached_vbounds = self.tracker.get_virtual_bounds()
         self._cached_dpi = self.tracker.get_dpi_scale()
+        self._cached_screens = self.tracker.get_screens_info()
         with self._bg_lock:
             if self._bg_surfaces is not None:
                 self._surfaces = self._bg_surfaces
@@ -225,48 +371,34 @@ class DesktopPetWindow(QWidget):
         if self._dragging or self.state.action in ("fall", "dangled", "climb"):
             return
 
-        # Check if currently standing on a window
         surf = self._current_surface
-        if surf is not None and surf.kind == "window":
-            rect = self.tracker.get_window_logical_rect(surf.hwnd)
-            if rect is None:
-                self._start_fall()
-                return
-            n_left, n_top, n_right, n_bottom = rect
-            dy = n_top - surf.y
-            if abs(dy) > 35:
-                self._start_fall()
-                return
-            # Check if still horizontally supported and not covered by a higher window
-            if not (n_left + 10 <= self._fx <= n_right - 10):
-                self._start_fall()
-                return
-            # Follow minor window movement smoothly
-            dx = n_left - surf.left
-            surf.left = n_left
-            surf.right = n_right
-            surf.y = n_top
-            surf.win_bottom = n_bottom
-            if dy != 0 or dx != 0:
-                self.place_feet_at(self._fx + dx, float(n_top))
-
-            # Verify not occluded in updated Z-order surface list
-            still_visible = any(
-                s.hwnd == surf.hwnd and s.left <= self._fx <= s.right
-                for s in self._surfaces
-            )
-            if not still_visible:
-                self._start_fall()
-        elif surf is not None and surf.kind == "taskbar":
-            # Keep synced to taskbar y in case taskbar auto-hides or moves
-            tb = self._surfaces[-1] if self._surfaces else None
+        if surf is not None and surf.kind == "taskbar":
+            tb = next((s for s in reversed(self._surfaces) if s.kind == "taskbar"), None)
             if tb:
                 self._current_surface = tb
                 if abs(self._fy - tb.y) > 1:
                     self.place_feet_at(self._fx, float(tb.y))
+        elif surf is not None and surf.kind == "window":
+            self._v2_follow(time.monotonic())
+
+    def _check_fullscreen(self, now: float) -> None:
+        if self._native is None:
+            return
+        if now < self._next_fullscreen_check and not self._native.foreground_dirty:
+            return
+        self._native.foreground_dirty = False
+        self._next_fullscreen_check = now + 0.8
+        fs = self._native.is_foreground_fullscreen()
+        if fs and not self._hidden_by_fullscreen:
+            self._hidden_by_fullscreen = True
+            self.bubble.hide()
+            self.hide()
+        elif not fs and self._hidden_by_fullscreen:
+            self._hidden_by_fullscreen = False
+            self.show()
 
     # ------------------------------------------------------------------
-    # Physics & Animation Loop (60 FPS)
+    # Physics & Animation Loop (60 Hz PreciseTimer)
     # ------------------------------------------------------------------
     def _on_tick(self) -> None:
         now = time.monotonic()
@@ -274,10 +406,16 @@ class DesktopPetWindow(QWidget):
         self._last_tick = now
         self.state.t += dt
 
-        # Natural 4-frame blink (~0.52s every 7-13s)
+        self._check_fullscreen(now)
+        if self._hidden_by_fullscreen:
+            return
+
+        self._v2_follow(now)
+
+        # Blink (~0.24s natural blink every 6-12s)
         if now >= self._next_blink_at:
-            self._blink_until = now + 0.52
-            self._next_blink_at = now + random.uniform(7.0, 13.0)
+            self._blink_until = now + 0.24
+            self._next_blink_at = now + random.uniform(6.0, 12.0)
         self.state.blink = now < self._blink_until
 
         # Eye tracking toward mouse cursor
@@ -291,30 +429,18 @@ class DesktopPetWindow(QWidget):
         self.state.eye_dx += (target_ex - self.state.eye_dx) * min(1.0, dt * 10.0)
         self.state.eye_dy += (target_ey - self.state.eye_dy) * min(1.0, dt * 10.0)
 
-        # Spring physics for ahoge & squash/stretch recovery
-        ahoge_target = max(-18.0, min(18.0, -self._vx * 0.06))
-        self._ahoge_vel += ((ahoge_target - self.state.ahoge_angle) * 65.0 - self._ahoge_vel * 7.5) * dt
-        self.state.ahoge_angle += self._ahoge_vel * dt
-
+        # Spring squash/stretch recovery
         self._squash_vx += ((1.0 - self.state.squash_x) * 140.0 - self._squash_vx * 14.0) * dt
         self._squash_vy += ((1.0 - self.state.squash_y) * 140.0 - self._squash_vy * 14.0) * dt
         self.state.squash_x += self._squash_vx * dt
         self.state.squash_y += self._squash_vy * dt
 
-        # Ghost gentle lag
-        self.state.ghost_dx += (self._ghost_target_dx - self.state.ghost_dx) * min(1.0, dt * 5.0)
-        self.state.ghost_dy += (self._ghost_target_dy - self.state.ghost_dy) * min(1.0, dt * 5.0)
-        self._ghost_target_dx *= 0.92
-        self._ghost_target_dy *= 0.92
-
         if self.state.affection_fx > 0.0:
             self.state.affection_fx = max(0.0, self.state.affection_fx - dt)
 
-        # Pomodoro completion check
         if self._pomodoro_end is not None and now >= self._pomodoro_end:
             self._finish_pomodoro()
 
-        # State machine movement (use cached work area to avoid screen lookup every 12ms)
         act = self.state.action
         work = self._cached_work_area
 
@@ -327,7 +453,6 @@ class DesktopPetWindow(QWidget):
         elif act in ("walk", "run"):
             self._step_walk_or_run(dt, work)
 
-        # Autonomous AI decision timer
         if (
             not self._dragging
             and self.roam_enabled
@@ -343,28 +468,42 @@ class DesktopPetWindow(QWidget):
                 self.y() + round(34.0 * self.scale),
             )
 
-        self.update()
+        # Adaptive paint scheduling: full 60Hz when active/rigged, gentle ~24Hz when resting on PNG
+        is_moving = act in ("walk", "run", "fall", "dangled", "climb", "happy", "eat")
+        is_rig = getattr(self.renderer, "backend_mode", "v2") in ("rig", "live2d")
+        has_fx = self.state.affection_fx > 0.0 or self.state.blink or abs(self.state.squash_x - 1.0) > 0.005
+        if is_moving or is_rig or has_fx or self._dragging:
+            self.update()
+        elif now - self._last_idle_paint >= 0.041:
+            self._last_idle_paint = now
+            self.update()
 
-    def _step_walk_or_run(self, dt: float, work) -> None:
+    def _step_walk_or_run(self, dt: float, work: QRect) -> None:
         surf = self._current_surface
         if surf is None:
             self._start_fall()
             return
 
-        speed = 45.0 if self.state.action == "run" else 24.0
+        # Calibrated world speeds matching V2 gait stride (zero foot sliding)
+        speed = 40.0 if self.state.action == "run" else 26.0
         self._vx = speed * self.state.facing
         new_fx = self._fx + self._vx * dt
 
-        min_x = max(work.left() + 26.0, surf.left + 16.0)
-        max_x = min(work.right() - 26.0, surf.right - 16.0)
+        vbounds = self._cached_vbounds
+        min_x = max(vbounds.left() + 26.0, surf.left + 16.0)
+        max_x = min(vbounds.right() - 26.0, surf.right - 16.0)
 
         if new_fx <= min_x:
             new_fx = min_x
-            if self.window_climb_enabled and surf.kind == "taskbar" and abs(min_x - work.left() - 26.0) < 8.0 and random.random() < 0.25:
+            if (
+                self.window_climb_enabled
+                and surf.kind == "taskbar"
+                and abs(min_x - work.left() - 26.0) < 10.0
+                and random.random() < 0.22
+            ):
                 if self._try_start_climb_screen_edge(side=-1):
                     return
-            if surf.kind == "window" and random.random() < 0.20:
-                # Hop off the window edge!
+            if surf.kind == "window" and random.random() < 0.18:
                 self.place_feet_at(surf.left - 12.0, self._fy)
                 self._vx = -75.0
                 self._vy = -120.0
@@ -373,10 +512,15 @@ class DesktopPetWindow(QWidget):
             self.state.facing = 1
         elif new_fx >= max_x:
             new_fx = max_x
-            if self.window_climb_enabled and surf.kind == "taskbar" and abs(max_x - (work.right() - 26.0)) < 8.0 and random.random() < 0.25:
+            if (
+                self.window_climb_enabled
+                and surf.kind == "taskbar"
+                and abs(max_x - (work.right() - 26.0)) < 10.0
+                and random.random() < 0.22
+            ):
                 if self._try_start_climb_screen_edge(side=1):
                     return
-            if surf.kind == "window" and random.random() < 0.20:
+            if surf.kind == "window" and random.random() < 0.18:
                 self.place_feet_at(surf.right + 12.0, self._fy)
                 self._vx = 75.0
                 self._vy = -120.0
@@ -386,7 +530,7 @@ class DesktopPetWindow(QWidget):
 
         self.place_feet_at(new_fx, float(surf.y))
 
-    def _step_fall(self, dt: float, work) -> None:
+    def _step_fall(self, dt: float, work: QRect) -> None:
         prev_fy = self._fy
         self._vy = min(920.0, self._vy + 1250.0 * dt)
         self._vx *= 0.992
@@ -394,9 +538,9 @@ class DesktopPetWindow(QWidget):
         new_fx = self._fx + self._vx * dt
         new_fy = self._fy + self._vy * dt
 
-        # Bounce gently off screen left/right bounds
-        left_bound = work.left() + 24.0
-        right_bound = work.right() - 24.0
+        vbounds = self._cached_vbounds
+        left_bound = vbounds.left() + 24.0
+        right_bound = vbounds.right() - 24.0
         if new_fx < left_bound:
             new_fx = left_bound
             self._vx = abs(self._vx) * 0.5
@@ -404,7 +548,6 @@ class DesktopPetWindow(QWidget):
             new_fx = right_bound
             self._vx = -abs(self._vx) * 0.5
 
-        # Landing check against windows and taskbar
         if self._vy > 0:
             for surf in self._surfaces:
                 if surf.left + 12 <= new_fx <= surf.right - 12:
@@ -412,9 +555,10 @@ class DesktopPetWindow(QWidget):
                         self._land_on(surf, new_fx)
                         return
 
-        if new_fy >= work.bottom():
-            tb = self._surfaces[-1] if self._surfaces else PlatformSurface(
-                work.left(), work.right(), work.bottom(), "taskbar", 0, "任务栏"
+        local_work = self.tracker.get_work_area((round(new_fx), round(new_fy)))
+        if new_fy >= local_work.bottom():
+            tb = PlatformSurface(
+                local_work.left(), local_work.right(), local_work.bottom(), "taskbar", 0, "任务栏"
             )
             self._land_on(tb, new_fx)
             return
@@ -425,19 +569,18 @@ class DesktopPetWindow(QWidget):
         self._current_surface = surf
         self._vx = 0.0
         self._vy = 0.0
-        self.state.squash_x = 1.24
-        self.state.squash_y = 0.78
+        self.state.squash_x = 1.15
+        self.state.squash_y = 0.85
         self.state.action = "idle"
         self.place_feet_at(fx, float(surf.y))
-        self._schedule_next_ai(random.uniform(1.8, 3.8))
+        self._schedule_next_ai(random.uniform(3.0, 6.0))
 
     def _try_start_climb_screen_edge(self, side: int) -> bool:
-        """Climb up screen edge to reach an open window top edge."""
         win_surfs = [s for s in self._surfaces if s.kind == "window" and s.y < self._fy - 40]
         if not win_surfs:
             return False
         target = random.choice(win_surfs)
-        work = self.tracker.get_work_area()
+        work = self._cached_work_area
         edge_x = work.left() + 26.0 if side < 0 else work.right() - 26.0
         self._climb_target_surface = target
         self._climb_target_y = target.y
@@ -447,7 +590,7 @@ class DesktopPetWindow(QWidget):
         self.place_feet_at(edge_x, self._fy)
         return True
 
-    def _step_climb(self, dt: float, work) -> None:
+    def _step_climb(self, dt: float, work: QRect) -> None:
         target = self._climb_target_surface
         target_y = self._climb_target_y
         if target is None or target_y is None:
@@ -456,12 +599,6 @@ class DesktopPetWindow(QWidget):
 
         new_fy = self._fy - 46.0 * dt
         if new_fy <= target_y:
-            # Hop horizontally onto the target window!
-            dest_x = max(
-                target.left + 32.0,
-                min(target.right - 32.0, float(target.left + target.width // 2)),
-            )
-            # Smooth quick hop onto window edge near closest side
             if abs(self._fx - target.left) < abs(self._fx - target.right):
                 dest_x = min(target.right - 30.0, target.left + 44.0)
                 self.state.facing = 1
@@ -486,13 +623,16 @@ class DesktopPetWindow(QWidget):
 
     def _start_fall(self, keep_vel: bool = False) -> None:
         self._current_surface = None
+        self._v2_hwnd = 0
+        self._v2_rect = None
+        self._v2_occluders = []
         if not keep_vel:
             self._vx = 0.0
             self._vy = 0.0
         self.state.action = "fall"
 
     # ------------------------------------------------------------------
-    # Autonomous Behavior AI
+    # Autonomous Behavior AI (Slow Cozy Pacing)
     # ------------------------------------------------------------------
     def _schedule_next_ai(self, sec: float) -> None:
         self._action_until = time.monotonic() + sec
@@ -503,7 +643,6 @@ class DesktopPetWindow(QWidget):
         is_nap_time = 13 * 60 + 30 <= now_min < 14 * 60 + 20
         is_sleep_time = now_min >= 40 and now_min < 5 * 60 + 40
 
-        # Gentle low probability to climb onto an open window
         win_surfs = [s for s in self._surfaces if s.kind == "window"]
         if (
             self.window_climb_enabled
@@ -518,12 +657,7 @@ class DesktopPetWindow(QWidget):
                 return
 
         if is_sleep_time or is_nap_time:
-            choices = [
-                ("sleep", 60),
-                ("peek", 16),
-                ("idle", 14),
-                ("mug", 10),
-            ]
+            choices = [("sleep", 60), ("peek", 16), ("idle", 14), ("mug", 10)]
         else:
             choices = [
                 ("study", 24),
@@ -597,6 +731,9 @@ class DesktopPetWindow(QWidget):
             if not self._drag_moved and dist >= 7:
                 self._drag_moved = True
                 self._current_surface = None
+                self._v2_hwnd = 0
+                self._v2_rect = None
+                self._v2_occluders = []
                 self.state.action = "dangled"
                 if self._pomodoro_end is not None:
                     self._pomodoro_end = None
@@ -610,8 +747,6 @@ class DesktopPetWindow(QWidget):
                 self._drag_samples.append((now, inst_vx, inst_vy))
                 self._drag_samples = [s for s in self._drag_samples if now - s[0] <= 0.12]
                 self.state.drag_vx = max(-35.0, min(35.0, inst_vx / 28.0))
-                self._ghost_target_dx = max(-14.0, min(14.0, -inst_vx * 0.015))
-                self._ghost_target_dy = max(-10.0, min(10.0, -inst_vy * 0.01))
                 self._last_drag_global = gpos
                 self._last_drag_time = now
 
@@ -622,7 +757,6 @@ class DesktopPetWindow(QWidget):
             event.accept()
             return
 
-        # Hover head-pat detection
         local_pos = event.position()
         if not self._dragging and local_pos.y() <= 92.0 * self.scale:
             now = time.monotonic()
@@ -656,10 +790,8 @@ class DesktopPetWindow(QWidget):
         if event.button() == Qt.LeftButton and self._dragging:
             self._dragging = False
             if not self._drag_moved:
-                # Left click without dragging -> toggle Daily Plan Board!
                 self.toggle_plan_board()
             else:
-                # Release from dangle -> throw / fall with inertia
                 if self._drag_samples:
                     avg_vx = sum(s[1] for s in self._drag_samples) / len(self._drag_samples)
                     avg_vy = sum(s[2] for s in self._drag_samples) / len(self._drag_samples)
@@ -698,7 +830,7 @@ class DesktopPetWindow(QWidget):
         self.state.snack = snack_key
         self.state.action = "eat"
         self.state.affection_fx = 2.4
-        self._schedule_next_ai(3.8)
+        self._schedule_next_ai(4.0)
         self.say(f"哇~ 最喜欢{name}啦！嚼嚼嚼，好幸福 ✨")
         if self.plan_window.isVisible():
             self.plan_window.refresh()
@@ -740,7 +872,7 @@ class DesktopPetWindow(QWidget):
     def play_manual_action(self, action: str) -> None:
         self._pomodoro_end = None
         self.state.action = action
-        self._schedule_next_ai(6.0)
+        self._schedule_next_ai(12.0)
         if action == "peek":
             self.say("扒边探头模式启动~ ฅ՞•ﻌ•՞ฅ")
         elif action == "shy":
@@ -751,18 +883,42 @@ class DesktopPetWindow(QWidget):
         self.profile_store.add_affection(2)
         self.state.action = "shy"
         self.state.affection_fx = 2.4
-        self._schedule_next_ai(4.5)
+        self._schedule_next_ai(6.0)
         self.say("唔…别一直盯着我看啦，斗篷要拉起来了！(⁄ ⁄•⁄ω⁄•⁄ ⁄)")
         if self.plan_window.isVisible():
             self.plan_window.refresh()
 
     def set_click_through(self, enabled: bool) -> None:
-        self.click_through = enabled
-        self.setWindowFlag(Qt.WindowTransparentForInput, enabled)
-        self.setWindowOpacity(0.55 if enabled else 1.0)
+        """Toggle mouse click-through independently from window opacity (stays 100% crisp!)."""
+        self.click_through = bool(enabled)
+        self.setWindowFlag(Qt.WindowTransparentForInput, self.click_through)
+        self.setWindowOpacity(self._user_opacity)
         self.show()
-        if enabled:
-            self.say("已开启半透明鼠标穿透~ 在托盘右键可恢复哦")
+        if self._native is not None:
+            self._native.apply_non_activating_style(int(self.winId()))
+            self._native.set_transparent_input(int(self.winId()), self.click_through)
+        if self.click_through:
+            self.say("已开启鼠标穿透（保持原画透明度）；在托盘右键可恢复点击哦")
+
+    def set_user_opacity(self, opacity: float) -> None:
+        self._user_opacity = max(0.35, min(1.0, float(opacity)))
+        self.profile_store.data["opacity"] = self._user_opacity
+        self.profile_store.save()
+        self.setWindowOpacity(self._user_opacity)
+
+    def set_backend_mode(self, mode: str) -> None:
+        self.renderer.set_backend_mode(mode)
+        self.profile_store.data["backend_mode"] = mode
+        self.profile_store.save()
+        names = {"v2": "V2 流畅原画动画", "rig": "2.5D 参数骨骼 (motion3)", "v1": "V1 初代原画"}
+        self.say(f"已切换渲染引擎：{names.get(mode, mode)} ✨")
+        self.update()
+
+    def set_walk_mode(self, mode: str) -> None:
+        self.renderer.set_walk_mode(mode)
+        self.profile_store.data["walk_mode"] = mode
+        self.profile_store.save()
+        self.say("步态已切换：" + ("12帧光流顺滑补间" if mode == "interpolated" else "4帧原画关键帧"))
 
     def _on_plan_task_completed(self, title: str) -> None:
         self.profile_store.add_affection(3)
@@ -788,15 +944,13 @@ class DesktopPetWindow(QWidget):
             self.cycle_hat()
 
     def _on_minute_tick(self) -> None:
-        # Hunger decays gently
         self.profile_store.add_hunger(-0.3)
         now = time.monotonic()
         if self.profile_store.hunger < 25.0 and now - self._last_hunger_beg > 300.0:
             self._last_hunger_beg = now
-            self.say("肚子咕咕叫啦… 右键投喂我一点小蛋糕好不好 🍰", 4500)
+            self.say("肚子咕咕叫啦… 右键投喂我一点小点心好不好 🍰", 4500)
             return
 
-        # Schedule reminder for current active slot
         active = self.plan_store.get_current_active_item()
         if active and active.get("id") != self._last_reminded_task_id and not active.get("done"):
             self._last_reminded_task_id = active["id"]
@@ -868,6 +1022,30 @@ class DesktopPetWindow(QWidget):
             hat_group.addAction(a)
             hat_menu.addAction(a)
 
+        eng_menu = menu.addMenu("🎭 渲染引擎 (V2 / 骨骼)")
+        eng_group = QActionGroup(eng_menu)
+        cur_backend = getattr(self.renderer, "backend_mode", "v2")
+        for key, label in [
+            ("v2", "V2 原画流畅动画 (推荐)"),
+            ("rig", "2.5D 参数骨骼 (28图层 + motion3)"),
+            ("v1", "V1 初代原画全动作"),
+        ]:
+            a = QAction(label, eng_menu, checkable=True)
+            a.setChecked(cur_backend == key)
+            a.triggered.connect(lambda _c=False, k=key: self.set_backend_mode(k))
+            eng_group.addAction(a)
+            eng_menu.addAction(a)
+
+        eng_menu.addSeparator()
+        cur_walk = getattr(self.renderer, "walk_mode", "interpolated")
+        walk_group = QActionGroup(eng_menu)
+        for wk, wlabel in [("interpolated", "步态：12帧光流补间"), ("keys", "步态：4帧原画关键帧")]:
+            a = QAction(wlabel, eng_menu, checkable=True)
+            a.setChecked(cur_walk == wk)
+            a.triggered.connect(lambda _c=False, m=wk: self.set_walk_mode(m))
+            walk_group.addAction(a)
+            eng_menu.addAction(a)
+
         scale_menu = menu.addMenu("🔍 体型缩放")
         scale_group = QActionGroup(scale_menu)
         for val, label in [(0.8, "小巧 (80%)"), (1.0, "标准 (100%)"), (1.25, "偏大 (125%)"), (1.5, "超大 (150%)")]:
@@ -876,6 +1054,15 @@ class DesktopPetWindow(QWidget):
             a.triggered.connect(lambda _c=False, v=val: self._apply_scale(v))
             scale_group.addAction(a)
             scale_menu.addAction(a)
+
+        opa_menu = menu.addMenu("💎 透明度")
+        opa_group = QActionGroup(opa_menu)
+        for val, label in [(1.0, "100% 不透明"), (0.75, "75% 柔和"), (0.5, "50% 半透明")]:
+            a = QAction(label, opa_menu, checkable=True)
+            a.setChecked(abs(self._user_opacity - val) < 0.05)
+            a.triggered.connect(lambda _c=False, v=val: self.set_user_opacity(v))
+            opa_group.addAction(a)
+            opa_menu.addAction(a)
 
         menu.addSeparator()
 
@@ -889,7 +1076,7 @@ class DesktopPetWindow(QWidget):
         act_roam.triggered.connect(self._toggle_pin)
         menu.addAction(act_roam)
 
-        act_through = QAction("👻 半透明鼠标穿透", menu, checkable=True)
+        act_through = QAction("👻 鼠标穿透（不改变透明度）", menu, checkable=True)
         act_through.setChecked(self.click_through)
         act_through.triggered.connect(self.set_click_through)
         menu.addAction(act_through)
@@ -920,9 +1107,22 @@ class DesktopPetWindow(QWidget):
 
     def _show_context_menu(self, gpos: QPoint) -> None:
         from PySide6.QtWidgets import QApplication
+
         menu = self.build_menu(self, include_quit_cb=QApplication.instance().quit)
         menu.exec(gpos)
 
     def paintEvent(self, _event) -> None:
+        start = time.perf_counter()
         p = QPainter(self)
-        self.renderer.render(p, self.state, scale=self.scale)
+        try:
+            if self._v2_occluders:
+                region = QRegion(self.rect())
+                for x1, y1, x2, y2 in self._v2_occluders:
+                    region = region.subtracted(
+                        QRegion(QRect(x1 - self.x(), y1 - self.y(), x2 - x1, y2 - y1))
+                    )
+                p.setClipRegion(region)
+            self.renderer.render(p, self.state, scale=self.scale)
+        finally:
+            p.end()
+            self._v2_perf.record(start, time.perf_counter())

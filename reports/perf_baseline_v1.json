@@ -1,0 +1,54 @@
+{
+  "version": "V1_baseline_a2de389",
+  "dwm_refresh_hz": null,
+  "scenarios": [
+    {
+      "action": "idle",
+      "duration_s": 4.0,
+      "samples": 306,
+      "paint_callback_fps": 76.46,
+      "mean_paint_ms": 0.453,
+      "p95_paint_ms": 0.841,
+      "p99_paint_ms": 1.189,
+      "frame_interval_mean_ms": 13.08,
+      "frame_interval_p95_ms": 13.61,
+      "dropped_frames_over_20ms": 1,
+      "cpu_percent_single_core": 0.0,
+      "working_set_mb": 0.0,
+      "drag_lost_support_count": 0,
+      "avg_y_gap_px_during_drag": null
+    },
+    {
+      "action": "walk",
+      "duration_s": 4.0,
+      "samples": 334,
+      "paint_callback_fps": 83.32,
+      "mean_paint_ms": 0.424,
+      "p95_paint_ms": 0.795,
+      "p99_paint_ms": 1.203,
+      "frame_interval_mean_ms": 12.0,
+      "frame_interval_p95_ms": 14.22,
+      "dropped_frames_over_20ms": 0,
+      "cpu_percent_single_core": 0.0,
+      "working_set_mb": 0.0,
+      "drag_lost_support_count": 0,
+      "avg_y_gap_px_during_drag": null
+    },
+    {
+      "action": "window_drag",
+      "duration_s": 3.5,
+      "samples": 280,
+      "paint_callback_fps": 79.81,
+      "mean_paint_ms": 0.415,
+      "p95_paint_ms": 0.74,
+      "p99_paint_ms": 1.099,
+      "frame_interval_mean_ms": 12.53,
+      "frame_interval_p95_ms": 16.91,
+      "dropped_frames_over_20ms": 8,
+      "cpu_percent_single_core": 0.0,
+      "working_set_mb": 0.0,
+      "drag_lost_support_count": 10,
+      "avg_y_gap_px_during_drag": 320.1
+    }
+  ]
+}

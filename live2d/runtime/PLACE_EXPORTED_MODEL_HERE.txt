@@ -1,0 +1,4 @@
+This directory intentionally does not contain a fake .moc3 or .cmo3.
+Export the original Momo model from Cubism Editor and place the entire export folder here.
+The runtime uses a valid .model3.json selected by --live2d-model.
+See docs/LIVE2D_RIGGING.md before export.

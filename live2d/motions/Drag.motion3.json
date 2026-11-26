@@ -1,0 +1,90 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 1.2,
+    "Fps": 30.0,
+    "Loop": true,
+    "AreBeziersRestricted": true,
+    "CurveCount": 4,
+    "TotalSegmentCount": 13,
+    "TotalPointCount": 17,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamDrag",
+      "Segments": [
+        0.0,
+        1,
+        0,
+        1.2,
+        1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegL",
+      "Segments": [
+        0.0,
+        -0.4,
+        0,
+        0.3,
+        0,
+        0,
+        0.6,
+        0.4,
+        0,
+        0.9,
+        0,
+        0,
+        1.2,
+        -0.4
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegR",
+      "Segments": [
+        0.0,
+        0.4,
+        0,
+        0.3,
+        0,
+        0,
+        0.6,
+        -0.4,
+        0,
+        0.9,
+        0,
+        0,
+        1.2,
+        0.4
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamCapeSway",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.3,
+        0.4,
+        0,
+        0.6,
+        0,
+        0,
+        0.9,
+        -0.4,
+        0,
+        1.2,
+        0
+      ]
+    }
+  ],
+  "UserData": []
+}

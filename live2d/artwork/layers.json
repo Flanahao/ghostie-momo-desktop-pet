@@ -1,0 +1,285 @@
+{
+  "canvas": [
+    627,
+    627
+  ],
+  "source": "front_reference.png",
+  "status": "visible-pixel separation draft; missing occluded anatomy and underpainting; not a completed Cubism rig",
+  "stack_top_to_bottom": [
+    {
+      "name": "Ahoge",
+      "file": "layers/Ahoge.png",
+      "bbox": [
+        319,
+        26,
+        421,
+        94
+      ]
+    },
+    {
+      "name": "Eye_R_viewer",
+      "file": "layers/Eye_R_viewer.png",
+      "bbox": [
+        249,
+        236,
+        310,
+        297
+      ]
+    },
+    {
+      "name": "Eye_L_viewer",
+      "file": "layers/Eye_L_viewer.png",
+      "bbox": [
+        349,
+        236,
+        414,
+        298
+      ]
+    },
+    {
+      "name": "Mouth",
+      "file": "layers/Mouth.png",
+      "bbox": [
+        313,
+        298,
+        350,
+        318
+      ]
+    },
+    {
+      "name": "Blush_R_viewer",
+      "file": "layers/Blush_R_viewer.png",
+      "bbox": [
+        246,
+        284,
+        306,
+        316
+      ]
+    },
+    {
+      "name": "Blush_L_viewer",
+      "file": "layers/Blush_L_viewer.png",
+      "bbox": [
+        351,
+        282,
+        413,
+        317
+      ]
+    },
+    {
+      "name": "GhostCharm",
+      "file": "layers/GhostCharm.png",
+      "bbox": [
+        314,
+        343,
+        353,
+        379
+      ]
+    },
+    {
+      "name": "RibbonBow",
+      "file": "layers/RibbonBow.png",
+      "bbox": [
+        281,
+        346,
+        390,
+        397
+      ]
+    },
+    {
+      "name": "RibbonTail_R_viewer",
+      "file": "layers/RibbonTail_R_viewer.png",
+      "bbox": [
+        302,
+        380,
+        337,
+        439
+      ]
+    },
+    {
+      "name": "RibbonTail_L_viewer",
+      "file": "layers/RibbonTail_L_viewer.png",
+      "bbox": [
+        340,
+        382,
+        366,
+        441
+      ]
+    },
+    {
+      "name": "Pom_R_viewer",
+      "file": "layers/Pom_R_viewer.png",
+      "bbox": [
+        290,
+        438,
+        335,
+        477
+      ]
+    },
+    {
+      "name": "Pom_L_viewer",
+      "file": "layers/Pom_L_viewer.png",
+      "bbox": [
+        342,
+        437,
+        384,
+        479
+      ]
+    },
+    {
+      "name": "Sleeve_R_viewer",
+      "file": "layers/Sleeve_R_viewer.png",
+      "bbox": [
+        199,
+        306,
+        308,
+        439
+      ]
+    },
+    {
+      "name": "Sleeve_L_viewer",
+      "file": "layers/Sleeve_L_viewer.png",
+      "bbox": [
+        360,
+        309,
+        453,
+        432
+      ]
+    },
+    {
+      "name": "Slipper_R_viewer",
+      "file": "layers/Slipper_R_viewer.png",
+      "bbox": [
+        245,
+        529,
+        330,
+        592
+      ]
+    },
+    {
+      "name": "Slipper_L_viewer",
+      "file": "layers/Slipper_L_viewer.png",
+      "bbox": [
+        326,
+        530,
+        415,
+        591
+      ]
+    },
+    {
+      "name": "Leg_R_viewer",
+      "file": "layers/Leg_R_viewer.png",
+      "bbox": [
+        259,
+        474,
+        321,
+        542
+      ]
+    },
+    {
+      "name": "Leg_L_viewer",
+      "file": "layers/Leg_L_viewer.png",
+      "bbox": [
+        334,
+        472,
+        393,
+        538
+      ]
+    },
+    {
+      "name": "Bangs_and_front_hair",
+      "file": "layers/Bangs_and_front_hair.png",
+      "bbox": [
+        175,
+        137,
+        463,
+        303
+      ]
+    },
+    {
+      "name": "Face_skin_visible",
+      "file": "layers/Face_skin_visible.png",
+      "bbox": [
+        246,
+        212,
+        370,
+        331
+      ]
+    },
+    {
+      "name": "Hair_side_R_viewer",
+      "file": "layers/Hair_side_R_viewer.png",
+      "bbox": [
+        152,
+        213,
+        254,
+        336
+      ]
+    },
+    {
+      "name": "Hair_side_L_viewer",
+      "file": "layers/Hair_side_L_viewer.png",
+      "bbox": [
+        411,
+        201,
+        490,
+        336
+      ]
+    },
+    {
+      "name": "Hood_front",
+      "file": "layers/Hood_front.png",
+      "bbox": [
+        148,
+        70,
+        495,
+        277
+      ]
+    },
+    {
+      "name": "Cape_and_remaining_base",
+      "file": "layers/Cape_and_remaining_base.png",
+      "bbox": [
+        147,
+        26,
+        494,
+        592
+      ]
+    }
+  ],
+  "pivots_px": {
+    "Ahoge": [
+      352,
+      88
+    ],
+    "Sleeve_R_viewer": [
+      259,
+      338
+    ],
+    "Sleeve_L_viewer": [
+      387,
+      338
+    ],
+    "RibbonTail_R_viewer": [
+      324,
+      379
+    ],
+    "RibbonTail_L_viewer": [
+      347,
+      379
+    ],
+    "Leg_R_viewer": [
+      289,
+      483
+    ],
+    "Leg_L_viewer": [
+      362,
+      483
+    ]
+  },
+  "rig_notes": [
+    "R_viewer / L_viewer are draft legacy labels: R denotes image-left (character right), L image-right (character left). Rename consistently during final rigging.",
+    "Repaint under hair, hood and sleeves; separate whites, pupils, upper/lower eyelids and mouth shapes; front hair should be split into at least 3 locks.",
+    "Draw true back cape and independent limbs, including hidden joints."
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 1.8,
+    "Fps": 30.0,
+    "Loop": false,
+    "AreBeziersRestricted": true,
+    "CurveCount": 3,
+    "TotalSegmentCount": 12,
+    "TotalPointCount": 15,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamPeek",
+      "Segments": [
+        0.0,
+        0.15,
+        0,
+        0.45,
+        0.5,
+        0,
+        0.9,
+        1,
+        0,
+        1.35,
+        1,
+        0,
+        1.8,
+        0.15
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSleeveL",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.45,
+        0.3,
+        0,
+        0.9,
+        0.7,
+        0,
+        1.35,
+        0.7,
+        0,
+        1.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSleeveR",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.45,
+        0.3,
+        0,
+        0.9,
+        0.7,
+        0,
+        1.35,
+        0.7,
+        0,
+        1.8,
+        0
+      ]
+    }
+  ],
+  "UserData": []
+}

@@ -1,39 +1,56 @@
-# 👻 Ghostie Momo 桌宠（专属第一版原画 · 14天考研冲刺看板）
+# 👻 Ghostie Momo 桌宠（V2 Preview · 14天考研冲刺看板）
 
-一款基于 **Python 3.12 + PySide6 + Win32 API** 开发的透明桌面陪伴宠物：**Ghostie Momo（幽灵斗篷团子）**。
+一款基于 **Python 3.12 + PySide6 + Win32 原生集成 + Live2D/2.5D 运动曲线** 开发的透明桌面陪伴宠物：**Ghostie Momo（幽灵斗篷团子）**。
 
-![动作预览](assets/preview_poses.png)
+![V2 形象与动作预览](reports/v2_visual_check.png)
 
-## ✨ 核心亮点
+## ✨ V2 Preview 核心升级
 
-1. **统一第一版原画形象（83 FPS 丝滑高刷 + 亚像素防卡顿）**
-   - 完整保留设定图中的斜戴 `0-0` 幽灵兜帽团子形象，全部动作统一比例、无跳帧、无透底漏孔。
-   - 采用 `2.5x` 预缩放 `QPixmap` 缓存、`Qt.PreciseTimer` (`12ms`) 与浮点亚像素渲染，即使慢速散步也顺滑流畅。
-2. **丰富的第一版专属动作 & 慢节奏慵懒陪伴**
-   - 支持正坐呼吸、慢悠悠散步、轻快小跑、扒边探头、侧坐发呆、安静看书、捧幽灵杯暖手、害羞捂脸、裹被睡懒觉、背面爬窗、拎起摇晃、自由落体 Q 弹缓冲与开心轻跳，并支持 6 款粉彩头饰换装。
-   - 后台异步线程扫描 Windows 高分屏 DPI 与活动窗口边缘，支持沿着底部任务栏与各个可见窗口标题栏巡逻。
-3. **点击即看「每日计划看板」（内置 14 天冲刺作息与跨零点机制）**
-   - 左键轻点桌宠或双击桌面/托盘快捷方式即可唤出每日计划看板（[preview_plan_ui.png](assets/preview_plan_ui.png)）。
-   - 支持 `00:00–02:59` 跨零点自动归属前一学习日、当前时间段任务高亮与桌面气泡提醒、多行文本批量导入、模板保存、每日进度统计与 Markdown 同步导出。
+1. **连续动画与统一第一版幽灵斗篷造型**
+   - 统一保留第一版 `0-0` 幽灵兜帽萌系形象，修复 `peek` / `mug` / `shy` 动作冻结及角色风格混用问题；支持 `eat` / `happy` 持续循环与步态距离校准，自适应待机降频（`~23.4 FPS` / 单核 CPU `~3.5%`）与行走丝滑切换（`~61.8 FPS`）。
+   - 支持 **四种后端自由切换**（托盘 `🎭 渲染引擎` 或命令行 `--backend`）：
+     - `v2`（默认）：V2 连续帧动画与自适应呼吸
+     - `rig`：28 层分拆底漆 `Momo_rig_ready_v2.psd` + 15 组 Cubism `.motion3.json` 实时参数化 2.5D 引擎（支持鼠标追踪、自然眨眼与物理阻尼）
+     - `v1`：V1 经典 4 帧渲染回退
+     - `live2d`：验证通过的 `live2d-py 1.1.1` OpenGL 3.3 FBO 正式模型加载通道（等待 Cubism Editor 导出 `.moc3` 后通过 `--live2d-model` 直接接入）
+2. **Windows 原生桌面深度融合 (`momo_v2/win_native.py`)**
+   - **高速依附跟随**：`SetWinEventHook` 监听前景切换、窗口移动、隐藏、销毁与最小化，300px 快速拖窗不掉落（平均跟随延迟 `27.26 ms`），宿主最小化立即自由落体。
+   - **跨进程 Z-order 遮挡裁剪**：检测上方真实窗口矩形并通过 `QRegion` 自动镂空遮挡区。
+   - **DPI / 任务栏 / 全屏 / 防抢焦点**：`Per-Monitor DPI Awareness V2`、`WS_EX_NOACTIVATE` 防抢焦点、鼠标穿透（`WS_EX_TRANSPARENT`）与 `💎 透明度` 调节完全解耦。
+3. **完整保留 14 天考研冲刺「每日计划看板」**
+   - 左键点击桌宠或双击快捷方式唤出看板（[preview_plan_ui.png](assets/preview_plan_ui.png)），完整保留 `00:00–02:59` 跨零点学习日归属、当前时段高亮提醒、批量文本导入、模板保存、番茄钟与 Markdown 同步导出。
 
 ## 🚀 快速开始
 
 ```powershell
-# 1. 创建虚拟环境并安装依赖
+# 1. 创建虚拟环境并安装完整依赖（含 live2d-py / PyOpenGL / numpy）
 python -m venv .venv
 .venv\Scripts\pip.exe install -r requirements.txt
 
-# 2. 启动桌宠（推荐无控制台窗口启动）
-.venv\Scripts\pythonw.exe main.py
+# 2. 启动桌宠（推荐无控制台窗口启动并记录性能遥测）
+.venv\Scripts\pythonw.exe main.py --perf
 
-# 3. 生成桌面 / 开始菜单快捷方式（可选）
+# 3. 切换渲染后端 / 步态模式（可选）
+.venv\Scripts\python.exe main.py --backend rig --perf
+.venv\Scripts\python.exe main.py --walk keys
+
+# 4. 生成桌面 / 开始菜单 / 任务栏快捷方式
 .venv\Scripts\python.exe create_shortcuts.py
 ```
 
-或直接双击根目录的 `启动桌宠.vbs` / `启动桌宠.bat`。
+或使用根目录启动器：`启动桌宠.vbs`、`启动桌宠.bat`、`start_v2.ps1`、`START_V2.bat`。
 
-## 🧪 运行测试与预览图生成
+## 🧪 测试与验收报告
 
 ```powershell
+# 单元测试（32 项，含 V2 曲线、DPI、PSD 校验与防伪造模型校验）
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# 计划系统、DPI 与渲染基准回归
 .venv\Scripts\python.exe verify_pet.py
+
+# 实机 Windows GUI 集成与 A/B 性能对比验收
+.venv\Scripts\python.exe tools\windows_acceptance_suite.py
 ```
+
+详细测试结果、V1/V2 性能对比表与当前 Cubism `.moc3` 待完成说明见：[WINDOWS_ACCEPTANCE_REPORT.md](reports/WINDOWS_ACCEPTANCE_REPORT.md)。

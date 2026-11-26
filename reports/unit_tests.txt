@@ -1,0 +1,32 @@
+test_all_png_headers (test_core.AssetTests.test_all_png_headers) ... ok
+test_anchor_and_aliases (test_core.AssetTests.test_anchor_and_aliases) ... ok
+test_motion_curves (test_core.AssetTests.test_motion_curves) ... ok
+test_no_fake_model (test_core.AssetTests.test_no_fake_model) ... ok
+test_psd_header (test_core.AssetTests.test_psd_header) ... ok
+test_bad_rect (test_core.AttachmentTests.test_bad_rect) ... ok
+test_disappearing_window (test_core.AttachmentTests.test_disappearing_window) ... ok
+test_initial_no_false_offset (test_core.AttachmentTests.test_initial_no_false_offset) ... ok
+test_large_move (test_core.AttachmentTests.test_large_move) ... ok
+test_negative_screen_coordinates (test_core.AttachmentTests.test_negative_screen_coordinates) ... ok
+test_occlusion_segments (test_core.AttachmentTests.test_occlusion_segments) ... ok
+test_perf_percentile (test_core.AttachmentTests.test_perf_percentile) ... ok
+test_resize_no_support (test_core.AttachmentTests.test_resize_no_support) ... ok
+test_bad_magic (test_core.ModelValidatorTests.test_bad_magic) ... ok
+test_missing_texture (test_core.ModelValidatorTests.test_missing_texture) ... ok
+test_path_escape (test_core.ModelValidatorTests.test_path_escape) ... ok
+test_bad_duration (test_core.TimingTests.test_bad_duration) ... ok
+test_blink_once_and_resume (test_core.TimingTests.test_blink_once_and_resume) ... ok
+test_clip_boundary (test_core.TimingTests.test_clip_boundary) ... ok
+test_independent_of_update_count (test_core.TimingTests.test_independent_of_update_count) ... ok
+test_invalid_time (test_core.TimingTests.test_invalid_time) ... ok
+test_loop_boundary (test_core.TimingTests.test_loop_boundary) ... ok
+test_mismatch (test_core.TimingTests.test_mismatch) ... ok
+test_missing_action (test_core.TimingTests.test_missing_action) ... ok
+test_negative_time (test_core.TimingTests.test_negative_time) ... ok
+test_player_resets (test_core.TimingTests.test_player_resets) ... ok
+test_walk_speed (test_core.TimingTests.test_walk_speed) ... ok
+----------------------------------------------------------------------
+Ran 27 tests in 0.085s
+OK
+
+Exit code: 0

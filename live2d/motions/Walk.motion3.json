@@ -1,0 +1,179 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 0.8,
+    "Fps": 30.0,
+    "Loop": true,
+    "AreBeziersRestricted": true,
+    "CurveCount": 8,
+    "TotalSegmentCount": 32,
+    "TotalPointCount": 40,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0,
+    "FadeInTime": 0.15,
+    "FadeOutTime": 0.15
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegL",
+      "Segments": [
+        0.0,
+        -1,
+        0,
+        0.2,
+        0,
+        0,
+        0.4,
+        1,
+        0,
+        0.6,
+        0,
+        0,
+        0.8,
+        -1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamLegR",
+      "Segments": [
+        0.0,
+        1,
+        0,
+        0.2,
+        0,
+        0,
+        0.4,
+        -1,
+        0,
+        0.6,
+        0,
+        0,
+        0.8,
+        1
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamKneeL",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.2,
+        0.8,
+        0,
+        0.4,
+        0,
+        0,
+        0.6,
+        0,
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamKneeR",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.2,
+        0,
+        0,
+        0.4,
+        0,
+        0,
+        0.6,
+        0.8,
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamBodyAngleZ",
+      "Segments": [
+        0.0,
+        -2,
+        0,
+        0.2,
+        0,
+        0,
+        0.4,
+        2,
+        0,
+        0.6,
+        0,
+        0,
+        0.8,
+        -2
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamCapeSway",
+      "Segments": [
+        0.0,
+        0,
+        0,
+        0.2,
+        0.35,
+        0,
+        0.4,
+        0,
+        0,
+        0.6,
+        -0.35,
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamPomL",
+      "Segments": [
+        0.0,
+        0.15,
+        0,
+        0.2,
+        -0.3,
+        0,
+        0.4,
+        0.15,
+        0,
+        0.6,
+        0.3,
+        0,
+        0.8,
+        0.15
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamPomR",
+      "Segments": [
+        0.0,
+        -0.15,
+        0,
+        0.2,
+        0.3,
+        0,
+        0.4,
+        -0.15,
+        0,
+        0.6,
+        -0.3,
+        0,
+        0.8,
+        -0.15
+      ]
+    }
+  ],
+  "UserData": []
+}
