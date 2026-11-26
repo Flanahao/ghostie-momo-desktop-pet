@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+data/pet.lock
+data/error.log
+data/show_plan.trigger
+data/daily_plans.json
+data/daily_plans.md
+data/pet_profile.json
+.DS_Store
+Thumbs.db
