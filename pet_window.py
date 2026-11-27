@@ -40,7 +40,7 @@ RANDOM_CHAT_LINES = [
 ]
 
 
-class DesktopPetWindow(QWidget):
+class _V21BaseDesktopPetWindow(QWidget):
     """Frameless transparent desktop pet with V2 animation, WinEventHook tracking & Z-order clipping."""
 
     def __init__(
@@ -735,9 +735,6 @@ class DesktopPetWindow(QWidget):
                 self._v2_rect = None
                 self._v2_occluders = []
                 self.state.action = "dangled"
-                if self._pomodoro_end is not None:
-                    self._pomodoro_end = None
-                    self.say("咦？先暂停一下番茄钟~")
 
             if self._drag_moved:
                 now = time.monotonic()
@@ -1126,3 +1123,9 @@ class DesktopPetWindow(QWidget):
         finally:
             p.end()
             self._v2_perf.record(start, time.perf_counter())
+
+# Ghostie Momo V2.1 integration
+from momo_v21.integration import V21Mixin
+
+class DesktopPetWindow(V21Mixin, _V21BaseDesktopPetWindow):
+    pass

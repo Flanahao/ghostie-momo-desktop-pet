@@ -386,6 +386,8 @@ class DailyPlanWindow(QWidget):
             b = QPushButton(label)
             b.setStyleSheet(pet_btn_css)
             b.clicked.connect(lambda _chk=False, a=act: self.requestPetAction.emit(a))
+            if act == "pomodoro":
+                self.pomo_btn = b
             pet_row.addWidget(b, 1)
         root.addLayout(pet_row)
 
@@ -418,10 +420,20 @@ class DailyPlanWindow(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
-        # Update pet stats badge
+        # Update pet stats badge & focus button label
         lvl, title = self.profile_store.affection_level()
         hunger = int(round(self.profile_store.hunger))
-        self.status_badge.setText(f"❤️ 好感 Lv.{lvl} ({title}) · 🍙 {hunger}%")
+        mins = int(self.profile_store.data.get("study_minutes", 0))
+        self.status_badge.setText(f"❤️ 好感 Lv.{lvl} ({title}) · 🍙 {hunger}% · ⏱ {mins}m")
+        if hasattr(self, "pomo_btn"):
+            f_state = self.profile_store.data.get("v21_focus") or {}
+            f_status = f_state.get("status", "idle") if isinstance(f_state, dict) else "idle"
+            if f_status == "running":
+                self.pomo_btn.setText("⏸ 暂停专注")
+            elif f_status == "paused":
+                self.pomo_btn.setText("▶️ 恢复专注")
+            else:
+                self.pomo_btn.setText("📖 陪学番茄钟")
 
         # Update date label
         d = date.fromisoformat(self.current_date)

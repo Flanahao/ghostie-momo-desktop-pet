@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Ghostie Momo V2.1 integration
+from momo_v21.persistence import atomic_json, atomic_bytes, read_or_recover, valid_plan, valid_profile
+
 import json
 import os
 import re
@@ -90,16 +93,9 @@ class DailyPlanStore:
         self._load_or_init()
 
     def _load_or_init(self) -> None:
-        if os.path.exists(self.json_path):
-            try:
-                with open(self.json_path, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                if isinstance(loaded, dict):
-                    self._data["days"] = loaded.get("days", {}) or {}
-                    self._data["default_template"] = loaded.get("default_template", []) or []
-                    self._data["camp14_injected"] = bool(loaded.get("camp14_injected", False))
-            except Exception:
-                pass
+        loaded = read_or_recover(self.json_path, valid_plan)
+        if loaded is not None:
+            self._data.update(loaded)
 
         if not self._data.get("camp14_injected"):
             camp_days = generate_all_camp14_days()
@@ -118,8 +114,7 @@ class DailyPlanStore:
             self.export_markdown()
 
     def _save(self) -> None:
-        with open(self.json_path, "w", encoding="utf-8") as f:
-            json.dump(self._data, f, ensure_ascii=False, indent=2)
+        atomic_json(self.json_path, self._data, valid_plan)
         self.export_markdown()
 
     def export_markdown(self) -> None:
@@ -141,8 +136,7 @@ class DailyPlanStore:
                     tag = f"[{cat}] " if cat else ""
                     lines.append(f"- [{mark}] {prefix}{tag}{title}")
             lines.append("")
-        with open(self.md_path, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
+        atomic_bytes(self.md_path, "\n".join(lines).encode("utf-8"))
 
     def has_template(self) -> bool:
         return bool(self._data.get("default_template"))
@@ -404,19 +398,13 @@ class PetProfileStore:
         self._load()
 
     def _load(self) -> None:
-        if os.path.exists(self.json_path):
-            try:
-                with open(self.json_path, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                if isinstance(loaded, dict):
-                    self.data.update(loaded)
-            except Exception:
-                pass
+        loaded = read_or_recover(self.json_path, valid_profile)
+        if loaded is not None:
+            self.data.update(loaded)
         self.save()
 
     def save(self) -> None:
-        with open(self.json_path, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, ensure_ascii=False, indent=2)
+        atomic_json(self.json_path, self.data, valid_profile)
 
     @property
     def affection(self) -> int:

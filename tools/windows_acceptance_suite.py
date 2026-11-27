@@ -126,8 +126,9 @@ def measure_pet_scenario(app, pet, backend_mode, action, duration_s, host_win=No
     pet.state.action = action
     pet._dragging = False
     pet._pomodoro_end = None
-    # Keep action locked during controlled benchmark so _pick_next_behavior doesn't switch walk->study mid-run
-    pet.roam_enabled = False
+    # Prevent autonomous behavior switch mid-benchmark without pinning locomotion runs to idle
+    pet.roam_enabled = action in ("walk", "run")
+    pet._action_until = time.monotonic() + duration_s + 20.0
 
     draw_ms = []
     intervals_ms = []
