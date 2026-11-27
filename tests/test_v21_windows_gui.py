@@ -110,28 +110,29 @@ class RealWindowsV21GuiTests(unittest.TestCase):
             _ps, prof, plan_win, pet = self._spawn_pet(tmp)
             try:
                 fake_now = [2000.0]
-                pet._v21_focus.clock = lambda: fake_now[0]
-                pet.toggle_pomodoro()
-                self.app.processEvents()
-                self.assertEqual(pet.state.action, "study")
+                with patch("momo_v21.integration.time.monotonic", side_effect=lambda: fake_now[0]):
+                    pet._v21_focus.clock = lambda: fake_now[0]
+                    pet.toggle_pomodoro()
+                    self.app.processEvents()
+                    self.assertEqual(pet.state.action, "study")
 
-                # Pat, feed, shy, manual mug do not cancel focus; return to study
-                pet.trigger_pat()
-                pet.feed_snack("cocoa")
-                pet.trigger_shy()
-                pet.play_manual_action("mug")
-                self.assertEqual(pet._v21_focus.session.status, "running")
+                    # Pat, feed, shy, manual mug do not cancel focus; return to study
+                    pet.trigger_pat()
+                    pet.feed_snack("cocoa")
+                    pet.trigger_shy()
+                    pet.play_manual_action("mug")
+                    self.assertEqual(pet._v21_focus.session.status, "running")
 
-                # Physical fall must not be overwritten by reconcile, then returns to study on landing
-                pet._start_fall()
-                pet._v21_reconcile(time.monotonic())
-                self.assertEqual(pet.state.action, "fall")
-                tb = PlatformSurface(0, 1200, 700, "taskbar", 0, "任务栏")
-                pet._land_on(tb, 400.0)
-                pet._v21_manual = False
-                pet._v21_reconcile(time.monotonic())
-                self.assertEqual(pet.state.action, "study")
-                self.assertEqual(pet._v21_focus.session.status, "running")
+                    # Physical fall must not be overwritten by reconcile, then returns to study on landing
+                    pet._start_fall()
+                    pet._v21_reconcile(fake_now[0])
+                    self.assertEqual(pet.state.action, "fall")
+                    tb = PlatformSurface(0, 1200, 700, "taskbar", 0, "任务栏")
+                    pet._land_on(tb, 400.0)
+                    pet._v21_manual = False
+                    pet._v21_reconcile(fake_now[0])
+                    self.assertEqual(pet.state.action, "study")
+                    self.assertEqual(pet._v21_focus.session.status, "running")
             finally:
                 self._cleanup_pet(pet, plan_win)
 
@@ -219,13 +220,12 @@ class RealWindowsV21GuiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             _ps, prof, plan_win, pet = self._spawn_pet(tmp)
             try:
-                # Pinned disables locomotion & returns manual action to idle
+                # Pinned allows explicit manual walk preview, preserves pinned state, and returns to idle
                 pet._toggle_pin(True)
                 self.assertFalse(pet.roam_enabled)
                 pet.play_manual_action("walk")
-                self.assertNotEqual(pet.state.action, "walk")
-                pet.play_manual_action("study")
-                self.assertEqual(pet.state.action, "study")
+                self.assertEqual(pet.state.action, "walk")
+                self.assertFalse(pet.roam_enabled)
                 pet._action_until = time.monotonic() - 1.0
                 pet._v21_reconcile(time.monotonic())
                 self.assertEqual(pet.state.action, "idle")
@@ -277,6 +277,151 @@ class RealWindowsV21GuiTests(unittest.TestCase):
                 bad_plan.write_bytes(b"{broken")
                 with self.assertRaises(DataError):
                     DailyPlanStore(tmp_bad)
+
+    def test_06_all_11_actions_locomotion_and_paused_focus_matrix(self) -> None:
+        from PySide6.QtGui import QImage, QPainter
+
+        all_menu_actions = (
+            "idle", "sleep", "study", "mug", "eat",
+            "peek", "walk", "run", "sit", "shy", "happy",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            # Reproduce exact user profile condition: leisure mode + paused focus session on disk
+            prof_seed = PetProfileStore(tmp)
+            prof_seed.data["roam_enabled"] = True
+            prof_seed.data["window_climb_enabled"] = True
+            prof_seed.data["v21_mode"] = "leisure"
+            prof_seed.data["v21_focus"] = {
+                "token": "c245ff19f5a545c885ce4df724424e5e",
+                "status": "paused",
+                "remaining": 1044.625,
+            }
+            prof_seed.save()
+
+            _ps, _prof, plan_win, pet = self._spawn_pet(tmp)
+            pet._frame_timer.stop()
+            try:
+                # 1. Paused focus must NOT lock _pomodoro_end or block autonomous walk
+                self.assertEqual(pet._v21_focus.session.status, "paused")
+                self.assertIsNone(pet._pomodoro_end)
+
+                fake_now = [50000.0]
+                seen_auto = set()
+                with patch("momo_v21.integration.time.monotonic", side_effect=lambda: fake_now[0]), \
+                     patch("pet_window.time.monotonic", side_effect=lambda: fake_now[0]):
+                    pet._v21_focus.clock = lambda: fake_now[0]
+                    pet._last_tick = fake_now[0]
+                    pet._next_blink_at = fake_now[0] + 999.0
+
+                    tb = PlatformSurface(100, 1200, 720, "taskbar", 0, "任务栏")
+                    pet._surfaces = [tb]
+                    pet._current_surface = tb
+
+                    for i in range(45):
+                        fake_now[0] += 60.0
+                        pet._pick_next_behavior()
+                        seen_auto.add(pet.state.action)
+                    self.assertIn("walk", seen_auto)
+                    self.assertGreater(len(seen_auto), 3)
+
+                    # Force AI pick to expire via real _on_tick path and step walk movement
+                    pet.place_feet_at(550.0, float(tb.y))
+                    pet.play_manual_action("walk")
+                    self.assertEqual(pet.state.action, "walk")
+                    fx0 = pet._fx
+                    for _ in range(30):
+                        fake_now[0] += 0.02
+                        pet._on_tick()
+                    self.assertGreater(abs(pet._fx - fx0), 6.0)
+
+                    # 2. All 11 menu actions work + walk/run move physically even while paused/pinned/focusing
+                    for mode_name in ("leisure_paused", "focus_running", "pinned"):
+                        if mode_name == "focus_running":
+                            pet.toggle_pomodoro()
+                            self.assertEqual(pet._v21_focus.session.status, "running")
+                        elif mode_name == "pinned":
+                            pet._toggle_pin(True)
+                            self.assertFalse(pet.roam_enabled)
+
+                        for act in all_menu_actions:
+                            pet.play_manual_action(act)
+                            self.assertEqual(pet.state.action, act)
+                            if act in ("walk", "run"):
+                                x_start = pet._fx
+                                for _ in range(25):
+                                    fake_now[0] += 0.02
+                                    pet._on_tick()
+                                self.assertGreater(abs(pet._fx - x_start), 6.0)
+
+                        pet._action_until = fake_now[0] - 1.0
+                        pet._v21_reconcile(fake_now[0])
+                        if mode_name == "focus_running":
+                            self.assertEqual(pet.state.action, "study")
+                            pet._v21_cancel_focus()
+                        elif mode_name == "pinned":
+                            self.assertEqual(pet.state.action, "idle")
+                            pet._toggle_pin(False)
+
+                    # 3. Re-clicking sustained action resets Player back to entrance frame 0
+                    pet.play_manual_action("shy")
+                    s_init = pet.renderer.player.sample_sustained(
+                        "shy", now=fake_now[0], seq=pet.state.action_seq
+                    )
+                    self.assertIsNotNone(s_init)
+                    self.assertEqual(s_init[1], 0)
+                    s_hold = pet.renderer.player.sample_sustained(
+                        "shy", now=fake_now[0] + 1.5, seq=pet.state.action_seq
+                    )
+                    self.assertEqual(s_hold[2], "sustain")
+                    pet.play_manual_action("shy")
+                    s_replay = pet.renderer.player.sample_sustained(
+                        "shy", now=fake_now[0] + 1.5, seq=pet.state.action_seq
+                    )
+                    self.assertEqual(s_replay[1], 0)
+                    self.assertEqual(s_replay[2], "enter")
+
+                    # 4. Interactions & physical states (pat, feed, shy, climb, dangled, fall->land)
+                    pet.trigger_pat()
+                    self.assertEqual(pet.state.action, "happy")
+                    pet.feed_snack("cocoa")
+                    self.assertEqual(pet.state.action, "eat")
+                    pet.trigger_shy()
+                    self.assertEqual(pet.state.action, "shy")
+
+                    win = PlatformSurface(200, 900, 300, "window", 12345, "Host", 700)
+                    pet._surfaces = [win, tb]
+                    pet._current_surface = tb
+                    pet.place_feet_at(120.0, float(tb.y))
+                    self.assertTrue(pet._try_start_climb_screen_edge(-1))
+                    self.assertEqual(pet.state.action, "climb")
+                    pet._step_climb(0.05, pet._cached_work_area)
+                    self.assertLess(pet._fy, float(tb.y))
+
+                    pet._start_fall()
+                    self.assertEqual(pet.state.action, "fall")
+                    pet._land_on(tb, 420.0)
+                    self.assertEqual(pet.state.action, "idle")
+
+                    # 5. Real QImage render check across v2, rig, and v1 backends + sit vs idle pixel diff
+                    for backend in ("v2", "rig", "v1"):
+                        pet.set_backend_mode(backend)
+                        renders = {}
+                        for act in all_menu_actions:
+                            pet.state.action = act
+                            pet.state.t += 0.35
+                            img = QImage(360, 360, QImage.Format_ARGB32_Premultiplied)
+                            img.fill(0)
+                            p = QPainter(img)
+                            try:
+                                pet.renderer.render(p, pet.state, scale=2.0)
+                            finally:
+                                p.end()
+                            renders[act] = bytes(img.constBits())
+                            self.assertTrue(any(renders[act]), f"{backend}:{act} blank")
+                        self.assertNotEqual(renders["sit"], renders["idle"], f"{backend}: sit == idle")
+                        self.assertNotEqual(renders["study"], renders["idle"], f"{backend}: study == idle")
+            finally:
+                self._cleanup_pet(pet, plan_win)
 
 
 if __name__ == "__main__":

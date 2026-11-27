@@ -49,6 +49,7 @@ class PetRenderState:
     snack: str = "cocoa"
     blink: bool = False
     affection_fx: float = 0.0
+    action_seq: int = 0
 
 
 class ChibiRenderer:
@@ -239,11 +240,16 @@ class ChibiRenderer:
                 painter.drawEllipse(QPointF(cx + dx, base_y + 1.0), max(28.0, draw_w * 0.36), 3.4)
                 painter.restore()
 
-            # Soft gentle cushion backrest behind Momo while studying
+            # Soft gentle cushion backrest behind Momo while studying, or pastel floor cushion while sitting
             if action == "study":
                 painter.save()
                 painter.translate(cx, base_y)
                 self._draw_study_desk_back(painter)
+                painter.restore()
+            elif action == "sit":
+                painter.save()
+                painter.translate(cx, base_y)
+                self._draw_sit_cushion(painter)
                 painter.restore()
 
             painter.save()
@@ -279,9 +285,46 @@ class ChibiRenderer:
                 painter.translate(cx, base_y)
                 self._draw_study_desk_front(painter, t)
                 painter.restore()
+            elif action == "sit":
+                painter.save()
+                painter.translate(cx, base_y)
+                self._draw_daydream_bubble(painter, t)
+                painter.restore()
 
         self._draw_particles(painter, state, cx, base_y)
         painter.restore()
+
+    def _draw_sit_cushion(self, p: QPainter) -> None:
+        """Draw a soft pastel floor cushion under Momo when sitting/daydreaming."""
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(80, 64, 70, 22))
+        p.drawEllipse(QPointF(0.0, 2.0), 50.0, 4.2)
+        p.setPen(QPen(OUTLINE, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QColor("#fbe4e9"))
+        p.drawEllipse(QPointF(0.0, -3.5), 46.0, 10.5)
+        p.setPen(QPen(QColor("#e7b7c2"), 1.1, Qt.DashLine))
+        p.setBrush(QColor("#fff6f7"))
+        p.drawEllipse(QPointF(0.0, -5.0), 37.5, 6.8)
+        p.restore()
+
+    def _draw_daydream_bubble(self, p: QPainter, t: float) -> None:
+        """Draw floating '...' daydream thought bubble next to Momo's hood."""
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        bob = math.sin(t * 2.0) * 1.8
+        p.setPen(QPen(OUTLINE, 1.35))
+        p.setBrush(QColor("#fffaf7"))
+        p.drawEllipse(QPointF(31.0, -82.0 + bob * 0.4), 2.3, 2.3)
+        p.drawEllipse(QPointF(37.5, -90.0 + bob * 0.7), 3.6, 3.6)
+        p.drawEllipse(QPointF(52.0, -105.0 + bob), 16.5, 11.0)
+        p.setPen(Qt.NoPen)
+        for i, dx in enumerate((-5.2, 0.0, 5.2)):
+            pulse = 0.55 + 0.45 * max(0.0, math.sin(t * 3.0 - i * 0.9))
+            p.setBrush(QColor(122, 102, 108, int(130 + 115 * pulse)))
+            p.drawEllipse(QPointF(52.0 + dx, -105.0 + bob), 1.6, 1.6)
+        p.restore()
 
     def _draw_study_desk_back(self, p: QPainter) -> None:
         """Draw floor contact shadow and cozy chair backrest behind Momo."""

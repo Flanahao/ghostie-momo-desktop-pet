@@ -111,6 +111,9 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
             elif action == "study":
                 extra_rot = math.sin(state.t * 1.1) * 1.1
                 extra_dy = 1.5
+            elif action == "sit":
+                extra_rot = -3.0 + math.sin(state.t * 1.3) * 1.4
+                extra_dy = 1.2
 
             speed = 1.55 if action == "run" else 1.0
             if action in ("dangled", "fall"):
@@ -119,7 +122,10 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                 phase = "sustain"
             else:
                 sample = self.player.sample_sustained(
-                    clip_action, blink=bool(getattr(state, "blink", False)), speed=speed
+                    clip_action,
+                    blink=bool(getattr(state, "blink", False)),
+                    speed=speed,
+                    seq=int(getattr(state, "action_seq", 0)),
                 )
                 if sample is None:
                     return super().render(painter, state, scale)
@@ -144,6 +150,11 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                     painter.save()
                     painter.translate(cx, cy)
                     self._draw_study_desk_back(painter)
+                    painter.restore()
+                elif action == "sit":
+                    painter.save()
+                    painter.translate(cx, cy)
+                    self._draw_sit_cushion(painter)
                     painter.restore()
 
                 # Continuous subtle breathing when holding peak frame of peek/mug/shy
@@ -193,6 +204,11 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                     painter.save()
                     painter.translate(cx, cy)
                     self._draw_study_desk_front(painter, state.t)
+                    painter.restore()
+                elif action == "sit":
+                    painter.save()
+                    painter.translate(cx, cy)
+                    self._draw_daydream_bubble(painter, state.t)
                     painter.restore()
             finally:
                 painter.restore()

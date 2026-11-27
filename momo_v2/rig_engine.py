@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -142,6 +143,7 @@ class LayeredRigRenderer:
             eye_dy=float(getattr(state, "eye_dy", 0.0)),
             drag_vx=float(getattr(state, "drag_vx", 0.0)),
             blink=bool(getattr(state, "blink", False)),
+            seq=int(getattr(state, "action_seq", 0)),
         )
 
         cx = 90.0 + float(getattr(state, "sub_x", 0.0))
@@ -152,6 +154,8 @@ class LayeredRigRenderer:
         head_x = params["ParamAngleX"]
         head_y = params["ParamAngleY"]
         head_z = params["ParamAngleZ"]
+        if state.action == "sit":
+            head_z += -3.5 + math.sin(float(getattr(state, "t", 0.0)) * 1.3) * 1.6
         breath = params["ParamBreath"] - 0.5
         jump = params["ParamJump"]
         squash = params["ParamSquash"] + (float(getattr(state, "squash_x", 1.0)) - 1.0) * 1.5
@@ -183,6 +187,11 @@ class LayeredRigRenderer:
                 painter.save()
                 painter.translate(cx, cy)
                 owner._draw_study_desk_back(painter)
+                painter.restore()
+            elif state.action == "sit" and owner is not None:
+                painter.save()
+                painter.translate(cx, cy)
+                owner._draw_sit_cushion(painter)
                 painter.restore()
             painter.translate(cx, cy - jump * 14.0 + peek * 46.0 + sleep_p * 26.0)
             painter.scale(1.0 + squash * 0.09, 1.0 - squash * 0.09)
@@ -282,6 +291,11 @@ class LayeredRigRenderer:
                 painter.save()
                 painter.translate(cx, cy)
                 owner._draw_study_desk_front(painter, state.t)
+                painter.restore()
+            elif state.action == "sit" and owner is not None:
+                painter.save()
+                painter.translate(cx, cy)
+                owner._draw_daydream_bubble(painter, state.t)
                 painter.restore()
             painter.translate(cx, cy - jump * 14.0 + peek * 46.0)
             if owner is not None:

@@ -82,11 +82,12 @@ class Live2DBackend:
                 gl.glViewport(0,0,self.SIZE,self.SIZE)
                 gl.glClearColor(0.,0.,0.,0.)
                 gl.glClear(gl.GL_COLOR_BUFFER_BIT|gl.GL_DEPTH_BUFFER_BIT|gl.GL_STENCIL_BUFFER_BIT)
-                if state.action!=self.last_action:
+                act_key=(state.action,getattr(state,"action_seq",0))
+                if act_key!=self.last_action:
                     group=self.ids.get(state.action,"Idle")
                     if group in self.groups and self.groups[group]:
                         self.model.StartMotion(group,0,3)
-                    self.last_action=state.action
+                    self.last_action=act_key
                 self.model.Update()
                 self.model.Draw()
                 return self.fbo.toImage()

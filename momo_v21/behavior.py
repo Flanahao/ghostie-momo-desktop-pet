@@ -6,8 +6,8 @@ QUIET_MODES=frozenset(("focus","night","dnd"))
 PHYSICS=frozenset(("fall","climb","dangled"))
 LOCOMOTION=frozenset(("walk","run"))
 ACTIONS=frozenset(("idle","sit","study","sleep","mug","peek","walk","run","shy","happy","eat"))
-DURATIONS={"idle":(24,42),"sit":(18,34),"study":(35,65),"sleep":(40,80),
-           "mug":(20,38),"peek":(12,22),"walk":(9,17),"run":(6,10),"shy":(5,9)}
+DURATIONS={"idle":(16,30),"sit":(14,26),"study":(25,45),"sleep":(30,55),
+           "mug":(18,32),"peek":(12,22),"walk":(12,22),"run":(7,12),"shy":(6,10)}
 def clamp(v,lo=0.,hi=100.):
     try:v=float(v)
     except (ValueError,TypeError):v=50.
@@ -45,7 +45,8 @@ class Context:
     fullness:float=85.
     affection:int=25
     @property
-    def quiet(self):return self.focus_running or self.focus_paused or self.mode in QUIET_MODES
+    def quiet(self):
+        return self.focus_running or (self.mode=="focus" and not self.focus_paused) or self.mode in ("night","dnd")
 
 @dataclass(frozen=True)
 class Decision:
@@ -59,7 +60,7 @@ class BehaviorEngine:
     def choose(self,n:Needs,c:Context,now:float):
         if c.focus_running or (c.mode=="focus" and not c.focus_paused):
             return Decision("study",45.,{"study":100.})
-        if c.focus_paused or c.mode=="dnd" or c.pinned:return Decision("idle",35.,{"idle":100.})
+        if c.mode=="dnd" or c.pinned:return Decision("idle",35.,{"idle":100.})
         night=c.mode=="night" or c.hour<5.67
         nap=13.5<=c.hour<14.33
         e=clamp(n.energy);q=clamp(n.curiosity);z=clamp(n.cozy)
@@ -67,10 +68,11 @@ class BehaviorEngine:
                 "sleep":15+(100-e)*.62+25*night+15*nap+min(20,c.idle_seconds/30),
                 "study":27+e*.20-25*night,"mug":18+z*.18+10*night,
                 "peek":12+q*.34+(12 if c.on_window else -9)+5*c.near_cursor,
-                "walk":9+q*.40+e*.27,"run":5+q*.25+e*.24,
+                "walk":10+q*.36+e*.24,"run":6+q*.22+e*.20,
                 "shy":10+min(12,max(0,c.affection)/20)+6*c.near_cursor}
-        if c.mode=="leisure":scores["walk"]+=12;scores["peek"]+=8
-        if night or c.idle_seconds>=300 or e<18:
+        if c.mode=="leisure":scores["walk"]+=10;scores["run"]+=6;scores["peek"]+=8
+        inactive=c.idle_seconds>=1800 and c.mode!="leisure"
+        if night or inactive or e<18:
             scores.pop("run",None);scores.pop("walk",None)
         if e<12:scores["sleep"]+=30
         scores["idle"]+=(100-clamp(c.fullness))*.07
@@ -86,7 +88,7 @@ class BehaviorEngine:
         return Decision(a,d,scores)
 
 def allowed_manual(action,c,physical):
-    return not physical and action in ACTIONS and not(action in LOCOMOTION and(c.pinned or c.quiet))
+    return not physical and action in ACTIONS
 
 def resting_action(c):
     return "study" if c.focus_running or(c.mode=="focus" and not c.focus_paused) else "idle"

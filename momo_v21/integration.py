@@ -44,16 +44,26 @@ class V21Mixin:
         return self._dragging or self.state.action in PHYSICS or self._current_surface is None
     def _v21_focus_mirror(self):
         # Compatibility only. Old timer logic cannot award or cancel sessions.
-        self._pomodoro_end=float("inf") if self._v21_focus.active else None
+        self._pomodoro_end=float("inf") if self._v21_focus.session.status=="running" else None
     def _v21_write_profile(self,updates):
         d=self.profile_store.data;old=copy.deepcopy(d)
         try:d.update(updates);self.profile_store.save()
         except Exception:
             d.clear();d.update(old);raise
+    def _v21_smart_facing(self,keep_current=False):
+        surf=getattr(self,"_current_surface",None)
+        fx=getattr(self,"_fx",0.0)
+        if surf is not None and hasattr(surf,"left") and hasattr(surf,"right"):
+            if fx<surf.left+80:return 1
+            if fx>surf.right-80:return -1
+        if keep_current and getattr(self.state,"facing",0) in (-1,1):
+            return self.state.facing
+        return random.choice((-1,1))
     def _v21_pose(self,action,seconds,manual=False):
         if self._v21_physical():return False
         self.state.action=action
-        if action in LOCOMOTION:self.state.facing=random.choice((-1,1))
+        self.state.action_seq=getattr(self.state,"action_seq",0)+1
+        if action in LOCOMOTION:self.state.facing=self._v21_smart_facing()
         self._schedule_next_ai(seconds);self._v21_manual=manual
         if self.isVisible():self.update()
         return True
@@ -96,14 +106,12 @@ class V21Mixin:
                 super().say("25分钟专注完成啦！一起休息一下吧~",4500)
             return
         if self._v21_manual:
-            if self.state.action in LOCOMOTION and (c.quiet or c.pinned):
-                self._v21_manual=False
-            elif now<self._action_until:return
-            else:self._v21_manual=False
+            if now<self._action_until:return
+            self._v21_manual=False
             self._v21_pose(resting_action(c),2.0)
             return
         # Forced rest or focus does not depend on roam_enabled.
-        if c.focus_running or c.focus_paused or c.mode in ("focus","dnd") or c.pinned:
+        if c.focus_running or (c.mode=="focus" and not c.focus_paused) or c.mode=="dnd" or c.pinned:
             target=resting_action(c)
             if self.state.action!=target:self._v21_pose(target,30.)
         elif c.mode=="night" and self.state.action in LOCOMOTION:
@@ -119,7 +127,7 @@ class V21Mixin:
         super()._on_tick()
         self._v21_reconcile(time.monotonic())
         act=self.state.action
-        active=self._dragging or act in PHYSICS|LOCOMOTION|{"happy","eat"} or self.state.affection_fx>0 or self.state.blink
+        active=self._dragging or self._v21_manual or act in PHYSICS|LOCOMOTION|{"happy","eat","peek","mug","shy","sit"} or self.state.affection_fx>0 or self.state.blink
         attached=self._current_surface is not None and self._current_surface.kind=="window"
         rigged=getattr(self.renderer,"backend_mode","v2") in ("rig","live2d")
         interval=tick_interval(self._hidden_by_fullscreen,active,attached,rigged,bool(self.profile_store.data.get("v21_eco",False)))
@@ -181,18 +189,25 @@ class V21Mixin:
             self._v21_refresh_board()
     def play_manual_action(self,action):
         if not allowed_manual(action,self._v21_context(),self._v21_physical()):return
+        self.state.action_seq=getattr(self.state,"action_seq",0)+1
+        if action in LOCOMOTION:self.state.facing=self._v21_smart_facing(keep_current=True)
         try:super().play_manual_action(action)
         finally:self._v21_focus_mirror()
         self._v21_manual=True
+        if self.isVisible():self.update()
     def trigger_shy(self):
         if self._v21_physical():return
+        self.state.action_seq=getattr(self.state,"action_seq",0)+1
         try:super().trigger_shy()
         finally:self._v21_focus_mirror()
         self._v21_needs.interact();self._v21_manual=True
+        if self.isVisible():self.update()
     def feed_snack(self,snack_key):
         if self._v21_physical():return
+        self.state.action_seq=getattr(self.state,"action_seq",0)+1
         super().feed_snack(snack_key)
         self._v21_needs.interact();self._v21_manual=True
+        if self.isVisible():self.update()
     def trigger_pat(self):
         if self._v21_physical():return
         super().trigger_pat()

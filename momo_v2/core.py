@@ -76,14 +76,16 @@ class Player:
         self.library = library
         self.clock = clock
         self.action = None
+        self.seq = None
         self.started = 0.0
         self.interrupt = None
         self.interrupted_at = 0.0
 
-    def sample(self, action, *, blink=False, speed=1.0, now=None):
+    def sample(self, action, *, blink=False, speed=1.0, now=None, seq=0):
         now = self.clock() if now is None else now
-        if action != self.action:
+        if action != self.action or seq != self.seq:
             self.action = action
+            self.seq = seq
             self.started = now
             self.interrupt = None
         clip = self.library.resolve(action)
@@ -101,12 +103,19 @@ class Player:
         return clip, clip.index((now - self.started) * max(0.0, speed))
 
     def sample_sustained(
-        self, action: str, *, blink: bool = False, speed: float = 1.0, now: Optional[float] = None
+        self,
+        action: str,
+        *,
+        blink: bool = False,
+        speed: float = 1.0,
+        now: Optional[float] = None,
+        seq: int = 0,
     ) -> Optional[Tuple[Clip, int, str]]:
         """Sample clip while holding expressive peak pose on sustained actions instead of freezing on exit."""
         now = self.clock() if now is None else now
-        if action != self.action:
+        if action != self.action or seq != self.seq:
             self.action = action
+            self.seq = seq
             self.started = now
             self.interrupt = None
         clip = self.library.resolve(action)
@@ -224,6 +233,7 @@ class MotionCurvePlayer:
             self.motions[key] = json.loads(mp.read_text(encoding="utf-8"))
 
         self._cur_action: Optional[str] = None
+        self._cur_seq: Optional[int] = None
         self._prev_values: Dict[str, float] = dict(self.defaults)
         self._started_at: float = 0.0
         self._fade_duration: float = 0.15
@@ -240,13 +250,22 @@ class MotionCurvePlayer:
             return vals
         meta = m["Meta"]
         dur = max(1e-4, float(meta["Duration"]))
-        t = (elapsed % dur) if meta.get("Loop", False) else min(dur, max(0.0, elapsed))
+        sustained = motion_name in ("Mug", "Peek", "Shy")
+        hold_t = dur * 0.55
+        if meta.get("Loop", False) or motion_name in ("Eat", "Happy"):
+            t = max(0.0, elapsed) % dur
+        elif sustained:
+            t = min(hold_t, max(0.0, elapsed))
+        else:
+            t = min(dur, max(0.0, elapsed))
         for curve in m.get("Curves", []):
             cid = curve["Id"]
             if cid in self.params:
                 raw = eval_motion3_curve(curve["Segments"], t)
                 p = self.params[cid]
                 vals[cid] = max(float(p["min"]), min(float(p["max"]), raw))
+        if sustained and elapsed >= hold_t:
+            vals["ParamBreath"] = 0.5 + 0.22 * math.sin(elapsed * 2.0)
         return vals
 
     def evaluate(
@@ -258,16 +277,19 @@ class MotionCurvePlayer:
         eye_dy: float = 0.0,
         drag_vx: float = 0.0,
         blink: bool = False,
+        seq: int = 0,
     ) -> Dict[str, float]:
         if self._cur_action is None:
             self._cur_action = action
+            self._cur_seq = seq
             self._started_at = now
-        elif action != self._cur_action:
+        elif action != self._cur_action or seq != self._cur_seq:
             self._prev_values = self._sample_motion_raw(
                 self.ACTION_TO_MOTION.get(self._cur_action, "Idle"),
                 max(0.0, now - self._started_at),
             )
             self._cur_action = action
+            self._cur_seq = seq
             self._started_at = now
 
         motion_name = self.ACTION_TO_MOTION.get(action, "Idle")

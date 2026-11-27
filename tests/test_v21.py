@@ -61,12 +61,17 @@ class BehaviorTests(unittest.TestCase):
         d=BehaviorEngine(0).choose(Needs(0,100,100),Context(focus_running=True),0)
         self.assertEqual(d.action,"study")
     def test_pinned_and_dnd(self):
-        for c in (Context(pinned=True),Context(mode="dnd"),Context(focus_paused=True)):
+        for c in (Context(pinned=True),Context(mode="dnd")):
             self.assertEqual(BehaviorEngine(1).choose(Needs(),c,0).action,"idle")
+        paused_leisure={BehaviorEngine(s).choose(Needs(),Context(focus_paused=True,mode="leisure"),0).action for s in range(50)}
+        self.assertIn("walk",paused_leisure)
+        self.assertGreater(len(paused_leisure),2)
     def test_night_inactive_no_movement(self):
-        for c in (Context(mode="night"),Context(idle_seconds=600),Context(hour=2)):
+        for c in (Context(mode="night"),Context(idle_seconds=1800),Context(hour=2)):
             for seed in range(50):
                 self.assertNotIn(BehaviorEngine(seed).choose(Needs(),c,0).action,LOCOMOTION)
+        reading_walk={BehaviorEngine(s).choose(Needs(),Context(idle_seconds=600),0).action for s in range(50)}
+        self.assertIn("walk",reading_walk)
     def test_rng_reproducible(self):
         a,b=BehaviorEngine(123),BehaviorEngine(123)
         for t in range(0,1200,30):self.assertEqual(a.choose(Needs(),Context(),t),b.choose(Needs(),Context(),t))
@@ -92,9 +97,9 @@ class BehaviorTests(unittest.TestCase):
         self.assertGreater(steps,80)
     def test_manual_guards(self):
         self.assertFalse(allowed_manual("eat",Context(),True))
-        self.assertFalse(allowed_manual("walk",Context(pinned=True),False))
-        self.assertFalse(allowed_manual("run",Context(focus_running=True),False))
-        self.assertTrue(allowed_manual("eat",Context(focus_running=True),False))
+        for a in ACTIONS:
+            for c in (Context(),Context(pinned=True),Context(focus_running=True),Context(focus_paused=True),Context(mode="dnd")):
+                self.assertTrue(allowed_manual(a,c,False))
         self.assertFalse(allowed_manual("unavailable",Context(),False))
     def test_scheduler(self):
         self.assertEqual(tick_interval(True,True,True,True,True),100)
@@ -150,7 +155,7 @@ class Timer:
 class FakeBase:
     def __init__(self):
         self.profile_store=Store();self.roam_enabled=True
-        self.state=N(action="idle",facing=1,affection_fx=0.,blink=False)
+        self.state=N(action="idle",facing=1,affection_fx=0.,blink=False,action_seq=0)
         self._dragging=False;self._current_surface=N(kind="taskbar")
         self._hidden_by_fullscreen=False;self._frame_timer=Timer();self.renderer=N(backend_mode="v2")
         self._action_until=0;self._pomodoro_end=None;self._fx=200;self._fy=500
@@ -226,6 +231,10 @@ class IntegrationTests(unittest.TestCase):
         self.h.toggle_pomodoro();self.assertEqual(self.h._v21_focus.session.status,"running")
     def test_focus_does_not_move_pinned(self):
         self.h._toggle_pin(True);self.h.toggle_pomodoro();self.h.play_manual_action("run")
+        self.assertEqual(self.h.state.action,"run")
+        self.assertFalse(self.h.roam_enabled)
+        self.assertEqual(self.h._pomodoro_end,float("inf"))
+        self.h._v21_reconcile(113)
         self.assertEqual(self.h.state.action,"study")
 
 # Minimal source contract for patcher; uses same checked AST patterns, not a full repo.

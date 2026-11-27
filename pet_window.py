@@ -469,7 +469,7 @@ class _V21BaseDesktopPetWindow(QWidget):
             )
 
         # Adaptive paint scheduling: full 60Hz when active/rigged, gentle ~24Hz when resting on PNG
-        is_moving = act in ("walk", "run", "fall", "dangled", "climb", "happy", "eat")
+        is_moving = act in ("walk", "run", "fall", "dangled", "climb", "happy", "eat", "peek", "mug", "shy", "sit")
         is_rig = getattr(self.renderer, "backend_mode", "v2") in ("rig", "live2d")
         has_fx = self.state.affection_fx > 0.0 or self.state.blink or abs(self.state.squash_x - 1.0) > 0.005
         if is_moving or is_rig or has_fx or self._dragging:
@@ -496,14 +496,15 @@ class _V21BaseDesktopPetWindow(QWidget):
         if new_fx <= min_x:
             new_fx = min_x
             if (
-                self.window_climb_enabled
+                self.roam_enabled
+                and self.window_climb_enabled
                 and surf.kind == "taskbar"
                 and abs(min_x - work.left() - 26.0) < 10.0
                 and random.random() < 0.22
             ):
                 if self._try_start_climb_screen_edge(side=-1):
                     return
-            if surf.kind == "window" and random.random() < 0.18:
+            if self.roam_enabled and surf.kind == "window" and random.random() < 0.18:
                 self.place_feet_at(surf.left - 12.0, self._fy)
                 self._vx = -75.0
                 self._vy = -120.0
@@ -513,14 +514,15 @@ class _V21BaseDesktopPetWindow(QWidget):
         elif new_fx >= max_x:
             new_fx = max_x
             if (
-                self.window_climb_enabled
+                self.roam_enabled
+                and self.window_climb_enabled
                 and surf.kind == "taskbar"
                 and abs(max_x - (work.right() - 26.0)) < 10.0
                 and random.random() < 0.22
             ):
                 if self._try_start_climb_screen_edge(side=1):
                     return
-            if surf.kind == "window" and random.random() < 0.18:
+            if self.roam_enabled and surf.kind == "window" and random.random() < 0.18:
                 self.place_feet_at(surf.right + 12.0, self._fy)
                 self._vx = 75.0
                 self._vy = -120.0
