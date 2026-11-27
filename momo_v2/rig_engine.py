@@ -179,6 +179,11 @@ class LayeredRigRenderer:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
             painter.scale(scale, scale)
+            if state.action == "study" and owner is not None:
+                painter.save()
+                painter.translate(cx, cy)
+                owner._draw_study_desk_back(painter)
+                painter.restore()
             painter.translate(cx, cy - jump * 14.0 + peek * 46.0 + sleep_p * 26.0)
             painter.scale(1.0 + squash * 0.09, 1.0 - squash * 0.09)
             if state.facing < 0 and state.action in ("walk", "run", "climb"):
@@ -273,13 +278,16 @@ class LayeredRigRenderer:
             painter.restore()
             painter.save()
             painter.scale(scale, scale)
+            if state.action == "study" and owner is not None:
+                painter.save()
+                painter.translate(cx, cy)
+                owner._draw_study_desk_front(painter, state.t)
+                painter.restore()
             painter.translate(cx, cy - jump * 14.0 + peek * 46.0)
             if owner is not None:
                 hat = getattr(state, "hat", "none")
                 if hat != "none":
                     owner._draw_hat(painter, hat, head_x * 0.4, -116.0 + head_y * 0.3)
-                if state.action == "study":
-                    owner._draw_mini_book(painter, 34.0, -18.0, state.t)
                 owner._draw_particles(painter, state, 0.0, 0.0)
         finally:
             painter.restore()

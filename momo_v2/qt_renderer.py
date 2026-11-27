@@ -108,6 +108,9 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
             elif action == "climb":
                 clip_action = "walk_key" if self.walk_mode == "keys" else "walk"
                 extra_rot = -10.0 * state.facing + math.sin(state.t * 5.5) * 3.5
+            elif action == "study":
+                extra_rot = math.sin(state.t * 1.1) * 1.1
+                extra_dy = 1.5
 
             speed = 1.55 if action == "run" else 1.0
             if action in ("dangled", "fall"):
@@ -137,6 +140,12 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                 painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
                 painter.scale(scale, scale)
 
+                if action == "study":
+                    painter.save()
+                    painter.translate(cx, cy)
+                    self._draw_study_desk_back(painter)
+                    painter.restore()
+
                 # Continuous subtle breathing when holding peak frame of peek/mug/shy
                 sustain_sy = 1.0
                 sustain_sx = 1.0
@@ -145,6 +154,7 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                     sustain_sy = 1.0 + 0.015 * b
                     sustain_sx = 1.0 - 0.008 * b
 
+                painter.save()
                 if pivot_top:
                     painter.translate(cx, cy - 118.0)
                     painter.rotate(extra_rot)
@@ -177,8 +187,13 @@ def renderer_class(legacy, package_root, walk_mode="interpolated", model_path=No
                     }
                     hx, hy = offsets.get(action, (0, -116))
                     self._draw_hat(painter, hat, hx, hy)
+                painter.restore()
+
                 if action == "study":
-                    self._draw_mini_book(painter, 34, -18, state.t)
+                    painter.save()
+                    painter.translate(cx, cy)
+                    self._draw_study_desk_front(painter, state.t)
+                    painter.restore()
             finally:
                 painter.restore()
 

@@ -175,10 +175,12 @@ class ChibiRenderer:
             hat_offset = (4.0 * state.facing, -108.0)
 
         elif action == "study":
-            sprite_key = "sit_3q"
+            sprite_key = "hero_sit"
             breath = math.sin(t * 1.6)
             sy_extra = 1.0 + 0.012 * breath
-            hat_offset = (4.0, -108.0)
+            rot_deg = math.sin(t * 1.1) * 1.1
+            dy = 1.5
+            hat_offset = (0.0, -118.0)
 
         elif action in ("eat", "mug"):
             sprite_key = "cling_mug"
@@ -237,6 +239,13 @@ class ChibiRenderer:
                 painter.drawEllipse(QPointF(cx + dx, base_y + 1.0), max(28.0, draw_w * 0.36), 3.4)
                 painter.restore()
 
+            # Soft gentle cushion backrest behind Momo while studying
+            if action == "study":
+                painter.save()
+                painter.translate(cx, base_y)
+                self._draw_study_desk_back(painter)
+                painter.restore()
+
             painter.save()
             anchor_y = (base_y - draw_h * 0.85) if pivot_top else base_y
             painter.translate(cx + dx, anchor_y + dy)
@@ -252,7 +261,7 @@ class ChibiRenderer:
             )
 
             # Soft gentle blink overlay for idle when blinking
-            if action == "idle" and state.blink:
+            if action in ("idle", "study") and state.blink:
                 painter.setPen(QPen(QColor("#5b464a"), 2.4, Qt.SolidLine, Qt.RoundCap))
                 painter.drawArc(QRectF(-22.0, -64.0, 14.0, 7.0), 195 * 16, 150 * 16)
                 painter.drawArc(QRectF(8.0, -64.0, 14.0, 7.0), 195 * 16, 150 * 16)
@@ -263,13 +272,153 @@ class ChibiRenderer:
                     hx = -hx
                 self._draw_hat(painter, state.hat, hx, hy)
 
-            if action == "study":
-                self._draw_mini_book(painter, 34.0, -18.0, t)
-
             painter.restore()
+
+            if action == "study":
+                painter.save()
+                painter.translate(cx, base_y)
+                self._draw_study_desk_front(painter, t)
+                painter.restore()
 
         self._draw_particles(painter, state, cx, base_y)
         painter.restore()
+
+    def _draw_study_desk_back(self, p: QPainter) -> None:
+        """Draw floor contact shadow and cozy chair backrest behind Momo."""
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(80, 64, 70, 24))
+        p.drawEllipse(QPointF(0.0, 1.2), 52.0, 3.8)
+        p.setPen(QPen(OUTLINE, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QColor("#d9b99b"))
+        p.drawRoundedRect(QRectF(-34.0, -50.0, 68.0, 24.0), 6.0, 6.0)
+        p.setPen(QPen(QColor("#c7a485"), 1.0))
+        p.setBrush(QColor("#fdf3e7"))
+        p.drawRoundedRect(QRectF(-29.0, -47.0, 58.0, 18.0), 4.5, 4.5)
+        p.restore()
+
+    def _draw_study_desk_front(self, p: QPainter, t: float) -> None:
+        """Draw chibi wooden study desk with open textbook, notebook stack, and ghost pen cup."""
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+
+        # Under-desk shading (leaves Momo's white ghost slippers peeking cleanly at y=-11..0)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(88, 68, 72, 36))
+        p.drawRoundedRect(QRectF(-41.0, -23.0, 82.0, 11.5), 3.0, 3.0)
+
+        # Back inner legs + front wooden legs
+        p.setPen(QPen(OUTLINE, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QColor("#c5a282"))
+        p.drawRoundedRect(QRectF(-39.5, -23.0, 5.0, 19.5), 1.8, 1.8)
+        p.drawRoundedRect(QRectF(34.5, -23.0, 5.0, 19.5), 1.8, 1.8)
+        p.setBrush(QColor("#dfb995"))
+        p.drawRoundedRect(QRectF(-48.5, -24.0, 6.8, 24.5), 2.2, 2.2)
+        p.drawRoundedRect(QRectF(41.7, -24.0, 6.8, 24.5), 2.2, 2.2)
+
+        # Tabletop in warm honey oak
+        top_path = QPainterPath()
+        top_path.moveTo(-50.0, -37.5)
+        top_path.lineTo(50.0, -37.5)
+        top_path.lineTo(56.0, -28.0)
+        top_path.lineTo(-56.0, -28.0)
+        top_path.closeSubpath()
+        p.setBrush(QColor("#f4e1cb"))
+        p.drawPath(top_path)
+
+        p.setPen(QPen(QColor("#fbf0e2"), 1.2, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(-48.5, -36.3), QPointF(48.5, -36.3))
+
+        # Front desk apron & subtle center drawer groove
+        p.setPen(QPen(OUTLINE, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QColor("#e2c1a0"))
+        p.drawRoundedRect(QRectF(-56.0, -29.0, 112.0, 6.8), 2.8, 2.8)
+        p.setPen(QPen(QColor("#b89578"), 1.1))
+        p.setBrush(QColor("#ebd0b3"))
+        p.drawRoundedRect(QRectF(-14.0, -27.2, 28.0, 3.4), 1.4, 1.4)
+        p.setPen(Qt.NoPen)
+        p.setBrush(OUTLINE)
+        p.drawEllipse(QPointF(0.0, -25.5), 1.1, 1.1)
+
+        # Left prop: stacked pastel notebooks
+        p.setPen(QPen(OUTLINE, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QColor("#b8d4c8"))
+        p.drawRoundedRect(QRectF(-47.0, -35.0, 20.0, 4.2), 1.4, 1.4)
+        p.setBrush(QColor("#f2bac4"))
+        p.drawRoundedRect(QRectF(-45.5, -38.6, 18.5, 4.0), 1.4, 1.4)
+        p.setPen(QPen(QColor("#fffaf0"), 1.1))
+        p.drawLine(QPointF(-44.0, -36.6), QPointF(-29.0, -36.6))
+
+        # Right prop: cream ghost pencil cup + highlighter & blue pen
+        p.save()
+        p.translate(36.0, -36.5)
+        p.setPen(QPen(OUTLINE, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(PASTEL_GOLD)
+        p.save()
+        p.translate(-2.0, -6.0)
+        p.rotate(-10.0)
+        p.drawRoundedRect(QRectF(-1.4, -6.5, 2.8, 7.5), 1.0, 1.0)
+        p.restore()
+        p.setBrush(PASTEL_BLUE)
+        p.save()
+        p.translate(2.0, -6.0)
+        p.rotate(12.0)
+        p.drawRoundedRect(QRectF(-1.2, -5.8, 2.4, 6.8), 1.0, 1.0)
+        p.restore()
+        p.setBrush(QColor("#fff9f2"))
+        p.drawRoundedRect(QRectF(-5.5, -6.5, 11.5, 11.0), 3.0, 3.0)
+        p.setPen(Qt.NoPen)
+        p.setBrush(OUTLINE)
+        p.drawEllipse(QPointF(-1.8, -1.5), 1.0, 1.0)
+        p.drawEllipse(QPointF(2.3, -1.5), 1.0, 1.0)
+        p.restore()
+
+        # Center prop: open textbook lying flat on desk with gentle page flutter/turn
+        p.save()
+        p.setPen(QPen(OUTLINE, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(PASTEL_BLUE)
+        p.drawRoundedRect(QRectF(-21.0, -39.5, 42.0, 10.5), 2.4, 2.4)
+        p.setBrush(QColor("#fffaf0"))
+        p.drawRoundedRect(QRectF(-19.2, -41.0, 18.8, 10.5), 1.8, 1.8)
+        p.drawRoundedRect(QRectF(0.4, -41.0, 18.8, 10.5), 1.8, 1.8)
+
+        # Pink ribbon bookmark overhanging the front desk edge slightly
+        p.setPen(QPen(OUTLINE, 1.2))
+        p.setBrush(PASTEL_PINK)
+        p.drawRoundedRect(QRectF(2.0, -30.5, 3.2, 5.5), 1.0, 1.0)
+
+        # Text lines & highlight bar on left/right pages
+        p.setPen(QPen(QColor("#cbb8b0"), 1.0, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(-16.0, -37.8), QPointF(-3.8, -37.8))
+        p.drawLine(QPointF(-16.0, -34.8), QPointF(-4.2, -34.8))
+        p.drawLine(QPointF(-16.0, -32.2), QPointF(-6.0, -32.2))
+        p.setPen(QPen(QColor("#f4c2cc"), 1.5, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(-15.5, -36.3), QPointF(-6.5, -36.3))
+
+        flip = math.sin(t * 1.6) * 0.7
+        p.setPen(QPen(QColor("#cbb8b0"), 1.0, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(3.6, -37.8 + flip), QPointF(15.6, -37.8))
+        p.drawLine(QPointF(3.6, -34.8), QPointF(15.6, -34.8 + flip * 0.6))
+        p.drawLine(QPointF(3.6, -32.2), QPointF(13.8, -32.2))
+
+        # Periodic page-turn flutter arc
+        cycle = t % 6.0
+        if cycle < 1.1:
+            u = cycle / 1.1
+            arc_x = 16.0 * (1.0 - 2.0 * u)
+            arc_y = -41.0 - math.sin(u * math.pi) * 6.5
+            turn = QPainterPath()
+            turn.moveTo(0.0, -40.5)
+            turn.quadTo(arc_x * 0.5, arc_y, arc_x, -36.0)
+            turn.lineTo(0.0, -31.0)
+            turn.closeSubpath()
+            p.setPen(QPen(OUTLINE, 1.1))
+            p.setBrush(QColor(255, 250, 240, 220))
+            p.drawPath(turn)
+        p.restore()
+
+        p.restore()
 
     def _draw_mini_book(self, p: QPainter, x: float, y: float, t: float) -> None:
         p.save()
