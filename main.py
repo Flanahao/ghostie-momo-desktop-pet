@@ -21,7 +21,28 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 ERROR_LOG = os.path.join(DATA_DIR, "error.log")
-SHOW_TRIGGER = os.path.join(DATA_DIR, "show_plan.trigger")
+
+
+def _desktop_lock_and_trigger_names() -> tuple[str, str]:
+    """Use default lock on user's Default desktop, isolate non-Default desktops (e.g. test sandboxes)."""
+    if os.name == "nt":
+        try:
+            import ctypes.wintypes as W
+            import re
+
+            u = ctypes.windll.user32
+            k = ctypes.windll.kernel32
+            hd = u.GetThreadDesktop(k.GetCurrentThreadId())
+            buf = ctypes.create_unicode_buffer(256)
+            need = W.DWORD()
+            if u.GetUserObjectInformationW(hd, 2, buf, ctypes.sizeof(buf), ctypes.byref(need)):
+                name = buf.value.strip()
+                if name and name.lower() != "default":
+                    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:32].strip("_") or "alt"
+                    return f"pet_{safe}.lock", f"show_plan_{safe}.trigger"
+        except Exception:
+            pass
+    return "pet.lock", "show_plan.trigger"
 
 
 def _set_app_user_model_id() -> None:
@@ -76,19 +97,21 @@ def main() -> int:
     if not app_icon.isNull():
         app.setWindowIcon(app_icon)
 
-    lock_file = QLockFile(os.path.join(DATA_DIR, "pet.lock"))
+    lock_name, trigger_name = _desktop_lock_and_trigger_names()
+    show_trigger = os.path.join(DATA_DIR, trigger_name)
+    lock_file = QLockFile(os.path.join(DATA_DIR, lock_name))
     lock_file.setStaleLockTime(0)
     if not lock_file.tryLock(100):
         try:
-            with open(SHOW_TRIGGER, "w", encoding="utf-8") as f:
+            with open(show_trigger, "w", encoding="utf-8") as f:
                 f.write(str(time.time()))
         except Exception:
             pass
         return 0
 
-    if os.path.exists(SHOW_TRIGGER):
+    if os.path.exists(show_trigger):
         try:
-            os.remove(SHOW_TRIGGER)
+            os.remove(show_trigger)
         except Exception:
             pass
 
@@ -113,9 +136,9 @@ def main() -> int:
     trigger_timer.setInterval(400)
 
     def _check_wakeup() -> None:
-        if os.path.exists(SHOW_TRIGGER):
+        if os.path.exists(show_trigger):
             try:
-                os.remove(SHOW_TRIGGER)
+                os.remove(show_trigger)
             except Exception:
                 pass
             if not plan_window.isVisible():
